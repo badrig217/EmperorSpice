@@ -1,6 +1,6 @@
 # Emperor Spice: Projektstand
 
-Stand: 14.11.2026 · Repo: https://github.com/badrig217/EmperorSpice · Aktuelles Release: **v1.1** (7.11.2026)
+Stand: 03.12.2026 · Repo: https://github.com/badrig217/EmperorSpice · Aktuelles Release: **v1.1** (7.11.2026)
 
 ## Worum es geht
 
@@ -19,6 +19,30 @@ Alles davon hat der Projektinhaber auf Windows 11, deutsche Version, 2560×1440,
 
 ## Offen
 
+### Übergabe (03.12.): so geht es weiter
+Gearbeitet wird ab jetzt in **Claude Code, eine Sitzung pro Thema**. Diese Datei, `CLAUDE.md`, `docs/reverse-engineering.md` und `docs/re/` sind das Gedächtnis: Am Ende jeder Sitzung hier den Stand nachtragen.
+
+**PR #14** (Branch `stau-melder`, CI grün, konfliktfrei mit main, **nicht gemergt**) enthält alles vom 15.11.: Stau-Melder, Gruppenbewegung, Info-Texte im Spiel, Radar-Beruhigung, Multiplayer-Übersicht im Launcher, Sync-Check und Befehlsprotokoll im Debug-Log, Code-Review-Fixes, Symbol-Landkarte, CI auf Node 24. PR #12 (Grafik-Werkstatt) und #13 (Launcher-Umbau) sind gemergt. Letztes Release: v1.1.
+
+**Tests des Projektinhabers (stehen alle aus):**
+1. **Gruppenbewegung:** Haken in „Mods & Extras“ an (oder Debug-Log an), Spielstand mit vielen Einheiten laden, Gruppe losschicken; neu laden, Strg+Umschalt+F (Info-Text „Gruppenbewegung: AN/AUS“), nochmal. `emperor.txt` schicken: Zeilen „Gruppe #…“ (Ankunftszeiten, Streuung), „Befehl Tick …“ (bestätigt Befehlstyp 0 für den Fahrbefehl per Linksklick), „Spieltakt … Ticks/s“ (prüft die Schwellen, angenommen ~15/s).
+2. **Stau-Melder** (Debug-Log): Zeilen „Stau: …“, „Stau-Lage“. Bekannte Lücke: Kriechen/Pendeln im Pulk wird nicht erkannt (Verbesserung „kommt dem Ziel kaum näher“ besprochen, nicht gebaut).
+3. **Radar-Beruhigung:** an derselben Klippe mit und ohne Haken „Ruhigeres Radar“ vergleichen. Optional Bestätigung der Ursache: `FogRegrowRate` per Mod hochsetzen.
+4. **Info-Texte:** Strg+Umschalt+L (Marke), Strg+Umschalt+M (Geld-Cheat), Strg+Umschalt+F.
+5. **Launcher:** neue Haken (Gruppenbewegung, Ruhigeres Radar), Mehrspieler-Reiter „Muss bei allen Spielern gleich sein“ (Layout nur übersetzt, nicht angesehen), HD-Texturen neu erzeugen (Rezept v6, Farben), Hell/Dunkel.
+6. **Multiplayer mit zwei Rechnern:** beide Debug-Log an, gleiche Einstellungen, Gruppen losschicken; beide `emperor.txt` vergleichen („Sync Tick …“ muss gleich sein). Auch: deutsche gegen englische Game.exe.
+
+**Danach (Reihenfolge-Vorschlag):**
+- Release **v1.2** vorbereiten: `kLauncherVersion` + package.ps1, Release-Text, Debug-Log-Standard für den Release festlegen (Empfehlung: aus), PR #14 mergen.
+- Gruppenbewegung nach Test nachjustieren (Untergrenze 50 % Tempo, Formationsgröße); dann **Taktikband** (Schritt 2).
+- Stau-Melder: Kriechen/Pendeln erkennen.
+- Multiplayer: Einstellungsabgleich vor Spielstart; später Matchmaking (Webspace-Liste, VPS für Lobby/Weiterleitung).
+- Grundverständnis Teil 2: „Entdecker-Modus“ (Einheit ins Log, Funktions-Spur).
+- Emperor Reborn seit dem Fork (30.06.) vergleichen und Sinnvolles übernehmen (v2.1–2.3: Hor+-Breitbild-Fixes, Upscale-Modi).
+- Glattere Infanterie (Normalen-Format entschlüsselt, XBF-Schreiber fehlt), Videos in HD, Seitenleiste in HD.
+- Spielstände `Test.igs`, `Test2.igs`, `Test3.igs` (Stau-Situationen) liegen beim Projektinhaber.
+
+
 ## Ziel: „Emperor Spice Remaster“ (Vision des Projektinhabers, 14.11.)
 Vorbild: **Mass Effect Legendary Edition**. Die alte Engine bleibt, drumherum wird alles modernisiert, damit sich das Spiel 2026 zeitgemäß anfühlt.
 - Fertig: moderne Auflösungen, Breitbild, Schrift, Kamera-Zoom; Grafikstil HD (Kantenglättung, Licht, Farben); Stabilität, Multiplayer, Wine, Mods.
@@ -27,6 +51,7 @@ Vorbild: **Mass Effect Legendary Edition**. Die alte Engine bleibt, drumherum wi
 - Grenzen: 3D-Modelle und Animationen bleiben von 2001; keine modernen Materialien (Normal Maps) in der Engine, der moderne Look wird in die Texturen gebacken.
 
 ### Pull Requests / Branches
+- PR #12, #13 gemergt; **PR #14 offen** (siehe Übergabe oben). Lokale Branches `hd-workshop`, `launcher-redesign` können gelöscht werden.
 - PR #7 (Wine/Proton), #8 (Projektstand) und #9 (Mod-Ordner) sind gemergt, aber noch in keinem Release. Wine ist ungetestet.
 - Lokale Branches (`large-font`, `camera-zoom`, `mp-hardening`, `release-1.1`, `cleanup`, `german-support`) sind gemergt und können gelöscht werden.
 
