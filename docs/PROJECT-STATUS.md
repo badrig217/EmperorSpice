@@ -1,10 +1,10 @@
 # Emperor Spice: Projektstand
 
-Stand: 03.12.2026 · Repo: https://github.com/badrig217/EmperorSpice · Aktuelles Release: **v1.1** (7.11.2026)
+Stand: 04.12.2026 · Repo: https://github.com/badrig217/EmperorSpice · Aktuelles Release: **v1.1** (7.11.2026)
 
 ## Worum es geht
 
-Emperor Spice macht „Emperor: Schlacht um Dune“ (2001, Westwood/EA) auf modernen Windows-PCs spielbar und modernisiert es nach und nach, auf Deutsch und Englisch. Es ist ein Fork von [Emperor Reborn](https://github.com/azmawee/EmperorReborn) (azmawee), das wiederum auf [EmperorLauncher](https://github.com/wheybags/EmperorLauncher) (wheybags) aufbaut. Im Repo und im Release stecken **keine Spieldateien**. Alles kommt von den CDs bzw. ISOs des Spielers und dessen Patch 1.09.
+Emperor Spice macht „Emperor: Schlacht um Dune“ (2001, Westwood/EA) auf modernen Windows-PCs spielbar und modernisiert es nach und nach, auf Deutsch und Englisch. Es baut auf [Emperor Reborn](https://github.com/azmawee/EmperorReborn) (azmawee), das wiederum auf [EmperorLauncher](https://github.com/wheybags/EmperorLauncher) (wheybags) aufbaut. Seit dem 04.12.2026 ist es ein eigenständiges Repo (auf GitHub vom Fork gelöst), Reborn bleibt in der README als Grundlage genannt. Im Repo und im Release stecken **keine Spieldateien**. Alles kommt von den CDs bzw. ISOs des Spielers und dessen Patch 1.09.
 
 Das Ziel des Projektinhabers: ein „Remaster durch Modernisieren“. Die Original-Engine bleibt, und alles, was man sieht und anfasst, wird Schritt für Schritt erneuert. Eine komplett neue Engine (wie CorrinoEngine) wurde bewusst ausgeschlossen.
 
@@ -38,7 +38,7 @@ Gearbeitet wird ab jetzt in **Claude Code, eine Sitzung pro Thema**. Diese Datei
 - Stau-Melder: Kriechen/Pendeln erkennen.
 - Multiplayer: Einstellungsabgleich vor Spielstart; später Matchmaking (Webspace-Liste, VPS für Lobby/Weiterleitung).
 - Grundverständnis Teil 2: „Entdecker-Modus“ (Einheit ins Log, Funktions-Spur).
-- Emperor Reborn seit dem Fork (30.06.) vergleichen und Sinnvolles übernehmen (v2.1–2.3: Hor+-Breitbild-Fixes, Upscale-Modi).
+- ~~Emperor Reborn vergleichen~~ **erledigt (04.12.):** Reborn v2.1–v2.5 (Breitbild-Fixes, 4:3-Filme, Upscale-Modi) erschienen vor der Abspaltung (30.06.) und sind schon drin. Seitdem hat Reborn nur die README geändert. Offene fremde PRs dort: Wine-Fix (haben wir, PR #7), CD-Prüfung (siehe Bekannte Punkte), Rest unnötig. Ein versehentlich bei Reborn geöffneter PR von uns (dort #14, 14.11.) sollte geschlossen sein.
 - Glattere Infanterie (Normalen-Format entschlüsselt, XBF-Schreiber fehlt), Videos in HD, Seitenleiste in HD.
 - Spielstände `Test.igs`, `Test2.igs`, `Test3.igs` (Stau-Situationen) liegen beim Projektinhaber.
 
@@ -201,6 +201,7 @@ Log vom Projektinhaber (Karte #M30 Da'Ja Sada, ~150 eigene Einheiten): 82 Meldun
 - dgVoodoo-MSAA: Das Spiel hängt sich auf.
 
 ### Bekannte Punkte
+- CD-Prüfung (`EmperorHooks/DoCdCheck.cpp`, Gefechte/Mehrspieler): Die Schleife prüft immer nur den ersten CD-Pfad (`0x7CBC50` ist eigentlich eine Tabelle von Pfaden, `0x7CBC68` deren Anzahl). Gefunden in einem offenen PR bei Reborn (SadPencil, Okt. 2026). Nur reparieren, falls das Spiel trotz Installation nach der CD fragt.
 - Einmal hat sich der AMD-Treiber zurückgesetzt („D3D11: Removing Device“), mit Zoom 1,25. Beim Wiederholen trat es nicht auf, vermutlich Zufall.
 - Fehlende Texturen und Modelle im Log (`MISSING UNIT FILE … HK_Wall` usw.) stammen aus dem Original und sind harmlos.
 - Die EXE ist nicht signiert. SmartScreen-Hinweis: „Weitere Informationen → Trotzdem ausführen“. Das wurde bewusst so entschieden.
