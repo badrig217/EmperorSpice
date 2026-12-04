@@ -1,6 +1,6 @@
 # CLAUDE.md – Hinweise für Claude Code in diesem Repo
 
-**Emperor Spice** macht „Emperor: Schlacht um Dune“ (2001) auf modernen PCs spielbar und modernisiert es. Es ist ein Fork von Emperor Reborn.
+**Emperor Spice** macht „Emperor: Schlacht um Dune“ (2001) auf modernen PCs spielbar und modernisiert es. Es baut auf Emperor Reborn auf (seit 04.12.2026 eigenständiges Repo, kein GitHub-Fork mehr).
 Bevor du etwas tust, lies **`docs/PROJECT-STATUS.md`** (Stand, Roadmap, offene Punkte) und bei Arbeit an Game.exe oder Dateiformaten **`docs/reverse-engineering.md`** und **`docs/tools-and-formats.md`** (alte Community-Tools, BAG, Karten, rules.txt).
 
 ## Zusammenarbeit mit dem Projektinhaber
@@ -33,4 +33,9 @@ Bevor du etwas tust, lies **`docs/PROJECT-STATUS.md`** (Stand, Roadmap, offene P
 - Spiel-Archive: Das Spiel lädt `PREFIX0001`, `0002` … und hört bei der ersten Lücke auf. Eigene Archive bekommen die nächste freie Nummer, vorhandene werden nie überschrieben. Ein gleichnamiger Eintrag mit neuerem Zeitstempel gewinnt.
 - dgVoodoo-MSAA hängt das Spiel auf. ReShade-Effekte, die Tiefe brauchen, müssen in Menüs (ohne Tiefe) aussetzen.
 - Die Schrift „Standard“ skaliert das Spiel selbst, nur „Small“ hat feste Pixel.
+- **Multiplayer-fest bauen:** Alles, was das Spielgeschehen ändert, darf nur von Spiel-Ticks (`[[0x7cb9d4]+0x14]`), Spieldaten und der Befehlsreihenfolge abhängen: keine Uhrzeit, kein eigener Zufall, keine lokale Spielerseite, Container mit fester Reihenfolge. Was nur der Spieler sieht (Grafik, Radar-Anzeige, Logs, Info-Texte), ist frei. Muss bei allen gleich sein → in die Mehrspieler-Übersicht im Launcher.
+- `[0x817c0c]` ist ein **Zeiger** (Mission läuft, wenn ungleich 0), kein Byte-Schalter: immer `GameState.hpp` benutzen.
+- Einheiten nie nur über ihre Adresse merken (wird nach dem Tod neu vergeben), sondern mit der Objekt-Id (`obj+4`).
+- Symbol-Landkarte von Game.exe in `docs/re/` (Namen, Klassen, Quelldateien, Einheitentyp); neu verstandene Adressen in `MANUAL` in `tools/re/symbols.py` eintragen und neu erzeugen. Decompiler: `tools/re/decompile.py` (angr), Ausgabe nie ins Repo.
+- Logik von Hooks ohne Spiel prüfen: Simulation mit MinGW + Wine, Game.exe-Adressen über eine feste Sektion ab `0x500000` nachbilden (`-Wl,--section-start=.gap=0x500000`), siehe Vorgehen in PROJECT-STATUS.
 - Lokal kein MSVC: Für Syntax-Checks geht `i686-w64-mingw32-g++ -std=c++20 -fsyntax-only`, für Launcher-Screenshots MinGW + Wine + Xvfb. Der echte Build läuft in der CI.
