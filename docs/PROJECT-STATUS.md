@@ -38,7 +38,7 @@ Gearbeitet wird ab jetzt in **Claude Code, eine Sitzung pro Thema**. Diese Datei
 - Stau-Melder: Kriechen/Pendeln erkennen.
 - Multiplayer: Einstellungsabgleich vor Spielstart; später Matchmaking (Webspace-Liste, VPS für Lobby/Weiterleitung).
 - Grundverständnis Teil 2: „Entdecker-Modus“ (Einheit ins Log, Funktions-Spur).
-- ~~Emperor Reborn vergleichen~~ **erledigt (04.12.):** Reborn v2.1–v2.5 (Breitbild-Fixes, 4:3-Filme, Upscale-Modi) erschienen vor der Abspaltung (30.06.) und sind schon drin. Seitdem hat Reborn nur die README geändert. Offene fremde PRs dort: Wine-Fix (haben wir, PR #7), CD-Prüfung (siehe Bekannte Punkte), Rest unnötig. Ein versehentlich bei Reborn geöffneter PR von uns (dort #14, 14.11.) sollte geschlossen sein.
+- ~~Emperor Reborn vergleichen~~ **erledigt (04.12.):** Reborn v2.1–v2.5 (Breitbild-Fixes, 4:3-Filme, Upscale-Modi) erschienen vor der Abspaltung (30.06.) und sind schon drin. Seitdem hat Reborn nur die README geändert. Offene fremde PRs dort: Wine-Fix (haben wir, PR #7), CD-Prüfung (siehe Bekannte Punkte), Rest unnötig. Ein versehentlich bei Reborn geöffneter PR von uns (dort #14, 14.11.) ist geschlossen.
 - Glattere Infanterie (Normalen-Format entschlüsselt, XBF-Schreiber fehlt), Videos in HD, Seitenleiste in HD.
 - Spielstände `Test.igs`, `Test2.igs`, `Test3.igs` (Stau-Situationen) liegen beim Projektinhaber.
 
