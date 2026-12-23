@@ -230,14 +230,23 @@ namespace hdCore
       {
         if (!movePair(cachePart(gameDir, i + 1, ".RFD"), archivePath(data, "3DDATA", first + i, ".RFD"),  // data first,
                       cachePart(gameDir, i + 1, ".RFH"), archivePath(data, "3DDATA", first + i, ".RFH"), ec)) // index last
-          return "move HD archive into DATA: " + ec.message();
+        {
+          // All or nothing: put the parts already moved back into the cache, so a half switched-on set
+          // (the game would only see some of the textures) can never stay behind.
+          const std::string why = ec.message();
+          std::error_code e2;
+          for (int j = i - 1; j >= 0; j--)
+            movePair(archivePath(data, "3DDATA", first + j, ".RFH"), cachePart(gameDir, j + 1, ".RFH"),
+                     archivePath(data, "3DDATA", first + j, ".RFD"), cachePart(gameDir, j + 1, ".RFD"), e2);
+          return "move HD archive into DATA: " + why;
+        }
       }
       return "";
     }
     if (active.empty()) return "";
     fs::create_directories(cacheDir(gameDir), ec);
-    for (int n = 1; n < 100; n++)
-      for (const char* ext : { ".RFH", ".RFD" }) fs::remove(cachePart(gameDir, n, ext), ec);
+    // No blanket delete of the cache here: parts still lying there (from an older, half switched-on
+    // state) belong after the active ones and would be lost. Moving replaces same-named files.
     for (size_t i = 0; i < active.size(); i++)
     {
       const int part = int(i) + 1;

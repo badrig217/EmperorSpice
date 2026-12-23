@@ -12,6 +12,20 @@
 namespace iso
 {
   const uint32_t kSector = 2048;
+  const uint32_t kMaxDirBytes = 16u << 20; // a directory listing is a few KB; refuse absurd sizes from a damaged image
+
+  // Names come from the image: only plain file names may be written to disk (no "..", no folders,
+  // no drive letters, no characters Windows forbids), so a damaged or crafted .iso cannot write
+  // outside the target folder.
+  inline bool safeName(const std::wstring& name)
+  {
+    if (name.empty() || name == L"." || name == L"..")
+      return false;
+    for (wchar_t c : name)
+      if (c < 0x20 || wcschr(L"\\/:*?\"<>|", c))
+        return false;
+    return true;
+  }
 
   struct Entry
   {
@@ -30,6 +44,7 @@ namespace iso
     Image& operator=(const Image&) = delete;
 
     bool valid() const { return valid_; }
+    bool writeFailed() const { return writeFailed_; } // extractAll failed because of the target disk, not the image
     const std::string& volumeLabel() const { return label_; }
 
     // Extracts the whole image into destDir. progress(relativePath) is called for every file.
@@ -78,6 +93,7 @@ namespace iso
   private:
     FILE* f_ = nullptr;
     bool valid_ = false;
+    bool writeFailed_ = false;
     bool joliet_ = false;
     std::string label_;
     Entry root_;
@@ -123,6 +139,8 @@ namespace iso
       const std::vector<uint8_t>& r = joliet_ ? jolietRoot : primaryRoot;
       root_.directory = true;
       root_.extents.push_back({ le32(&r[2]), le32(&r[10]) });
+      if (le32(&r[10]) == 0 || le32(&r[10]) > kMaxDirBytes)
+        return;
       valid_ = true;
     }
 
@@ -150,6 +168,8 @@ namespace iso
     bool listDir(const Entry& dir, std::vector<Entry>& out)
     {
       std::vector<uint8_t> data;
+      if (dir.extents.empty() || dir.extents[0].second > kMaxDirBytes)
+        return false;
       if (!readSectors(dir.extents[0].first, dir.extents[0].second, data))
         return false;
       uint32_t pos = 0;
@@ -162,6 +182,8 @@ namespace iso
         const uint8_t* rec = &data[pos];
         uint8_t flags = rec[25];
         uint8_t nameLen = rec[32];
+        if (33u + nameLen > len)                                     // name must lie inside its record
+          return false;
         bool special = nameLen == 1 && (rec[33] == 0 || rec[33] == 1); // "." and ".."
         if (!special && !(flags & 0x01))                            // skip hidden/associated entries
         {
@@ -187,9 +209,14 @@ namespace iso
 
     bool extractFile(const Entry& e, const std::filesystem::path& dest)
     {
+      std::error_code ec; // an older copy may be write-protected (copied from a CD)
+      std::filesystem::permissions(dest, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, ec);
       FILE* out = _wfopen(dest.wstring().c_str(), L"wb");
       if (!out)
+      {
+        writeFailed_ = true;
         return false;
+      }
       std::vector<uint8_t> buf(1 << 20);
       bool ok = true;
       for (auto& ext : e.extents)
@@ -199,12 +226,20 @@ namespace iso
         while (left > 0 && ok)
         {
           uint32_t n = left < buf.size() ? left : uint32_t(buf.size());
-          ok = fread(buf.data(), 1, n, f_) == n && fwrite(buf.data(), 1, n, out) == n;
+          ok = fread(buf.data(), 1, n, f_) == n;
+          if (ok && fwrite(buf.data(), 1, n, out) != n)
+          {
+            ok = false;
+            writeFailed_ = true;
+          }
           left -= n;
         }
       }
       if (fclose(out) != 0)
+      {
         ok = false;
+        writeFailed_ = true;
+      }
       return ok;
     }
 
@@ -220,6 +255,8 @@ namespace iso
         return false;
       for (auto& e : entries)
       {
+        if (!safeName(e.name))
+          return false;
         std::wstring childRel = rel.empty() ? e.name : rel + L"\\" + e.name;
         if (e.directory)
         {

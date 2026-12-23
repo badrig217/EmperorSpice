@@ -73,7 +73,7 @@ public:
   bool radarCalm = true;
 
   // Debug log: data\emperor.txt with everything we record - game messages, system profile, crash report,
-  // hang watchdog, memory, stutters (PerfLog), texture loads until the first mission - plus launcher.txt.
+  // hang watchdog, memory, stutters (PerfLog), texture loads until the first mission - plus emperor_launcher.txt.
   // Off = nothing is written. On by default for now while we test; decide before the release.
   bool debugLog = true;
 

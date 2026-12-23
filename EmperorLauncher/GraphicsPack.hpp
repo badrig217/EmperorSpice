@@ -190,8 +190,10 @@ namespace graphicsPack
         if (!fs::exists(gameDir / name, ec))
           fs::copy_file(sourceDir / name, gameDir / name, ec);
       }
+      // Shaders are ours (not edited by the player): replace older copies, so an update of Emperor Spice
+      // also updates them in the game folder. Player settings live in the presets (configFiles), kept above.
       fs::copy(sourceDir / "reshade-shaders", gameDir / "reshade-shaders",
-               fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+               fs::copy_options::recursive | fs::copy_options::update_existing, ec);
 
       std::wstring styleError = setStyle(gameDir, hd);
       if (!styleError.empty())
