@@ -513,9 +513,39 @@ void setHdTexturesOn(bool on)
   SendMessageA(hdTexturesCheckbox, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
 }
 
+// First start (no resolution saved yet): suggest the largest native 16:9 mode that fits the main
+// monitor, instead of 1280x720. From 1440p also the large in-game messages, as when picking it by hand.
+void suggestResolutionOnFirstStart()
+{
+  if (RegGetValueA(HKEY_CURRENT_USER, "Software\\WestwoodRedirect\\Emperor\\LauncherCustomSettings", "ScreenWidth",
+                   RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_SUCCESS)
+    return;
+  const POINT ptZero = { 0, 0 };
+  HMONITOR monitor = MonitorFromPoint(ptZero, MONITOR_DEFAULTTOPRIMARY);
+  MONITORINFO info = {};
+  info.cbSize = sizeof(MONITORINFO);
+  if (!monitor || !GetMonitorInfo(monitor, &info))
+    return;
+  const int w = info.rcMonitor.right - info.rcMonitor.left, h = info.rcMonitor.bottom - info.rcMonitor.top;
+  const Resolution* best = nullptr;
+  for (const Resolution& r : resolutions)
+    if (r.widescreen && !r.upscale && r.width <= w && r.height <= h && (!best || r.width > best->width))
+      best = &r;
+  if (!best)
+    return;
+  settings.screenWidth = best->width;
+  settings.screenHeight = best->height;
+  settings.widescreen = true;
+  settings.upscaleToDesktop = false;
+  settings.largeFont = best->height >= 1440;
+  settings.writeSettings();
+  launcherLog::write("First start: monitor %dx%d, suggested resolution %dx%d", w, h, best->width, best->height);
+}
+
 void loadAndApplySettings()
 {
   settings.readSettings();
+  suggestResolutionOnFirstStart();
 
   SendMessageA(fullscreenCheckbox, BM_SETCHECK, settings.fullscreen ? BST_CHECKED : BST_UNCHECKED, 0);
 
@@ -1126,6 +1156,27 @@ int wmain(int argc, wchar_t* argv[])
   launcherLog::write("Game.exe MD5: %s", gameExeMd5.empty() ? "(not found)" : gameExeMd5.c_str());
   std::string_view desiredMd5 = "7dc4fda2f6b7e8a6b70e846686a81938";
 
+  // After an installation: is Game.exe really the patched v1.09? If the patch did not go through
+  // (cancelled, wrong or damaged EM109xx.EXE), the unpatched Game.exe would start and crash in our hooks.
+  auto checkInstalledGameExe = [&]() -> bool
+  {
+    std::string md5 = getMd5OfFile(installDir + "\\Game.exe");
+    launcherLog::write("Game.exe MD5 after install: %s", md5.empty() ? "(not found)" : md5.c_str());
+    if (md5 == desiredMd5)
+      return true;
+    MessageBoxW(nullptr, md5.empty()
+      ? T(L"Installation failed: Game.exe is missing.\n\nPlease start EmperorSpice.exe again to repeat the installation.",
+          L"Installation fehlgeschlagen: Die Game.exe fehlt.\n\nBitte EmperorSpice.exe erneut starten, um die Installation zu wiederholen.")
+      : T(L"The v1.09 patch was not applied: Game.exe is still the unpatched version.\n\n"
+          L"Please check that EM109DE.EXE or EM109EN.EXE next to EmperorSpice.exe is the official, complete v1.09 patch, "
+          L"then start EmperorSpice.exe again and answer \"No - (re)install\" to repeat the installation.",
+          L"Der Patch 1.09 wurde nicht eingespielt: Die Game.exe ist noch die ungepatchte Version.\n\n"
+          L"Bitte pr\u00fcfe, ob die EM109DE.EXE bzw. EM109EN.EXE neben EmperorSpice.exe der offizielle, vollst\u00e4ndige Patch 1.09 ist. "
+          L"Dann EmperorSpice.exe erneut starten und \"Nein - neu installieren\" w\u00e4hlen, um die Installation zu wiederholen."),
+      T(L"Installation failed", L"Installation fehlgeschlagen"), MB_OK | MB_ICONERROR);
+    return false;
+  };
+
   if (gameExeMd5.empty())
   {
     // No Game.exe at all - nothing to run, so we must install (or quit).
@@ -1138,13 +1189,10 @@ int wmain(int argc, wchar_t* argv[])
     if (!chooseInstallSource(isoImages))
       return 0;
 
-    installEmperor(installDir, isoImages);
-
-    if (getMd5OfFile(installDir + "\\Game.exe").empty())
-    {
-      MessageBoxW(nullptr, T(L"Installation failed!", L"Installation fehlgeschlagen!"), T(L"Error", L"Fehler"), MB_OK);
+    if (!installEmperor(installDir, isoImages))
+      return 1; // cancelled or failed; installEmperor has already told the player (the next start offers to install again)
+    if (!checkInstalledGameExe())
       return 1;
-    }
 
     bool shortcut = createDesktopShortcut();
     MessageBoxW(nullptr, shortcut
@@ -1181,11 +1229,10 @@ int wmain(int argc, wchar_t* argv[])
       std::map<std::string, std::wstring> isoImages;
       if (!chooseInstallSource(isoImages))
         return 0;
-      installEmperor(installDir, isoImages);
-      if (getMd5OfFile(installDir + "\\Game.exe") != desiredMd5)
-        MessageBoxW(nullptr, T(L"Game.exe still does not match the expected version - continuing anyway.",
-                               L"Die Game.exe entspricht immer noch nicht der erwarteten Version - es geht trotzdem weiter."),
-                    T(L"Note", L"Hinweis"), MB_OK);
+      if (!installEmperor(installDir, isoImages))
+        return 1;
+      if (!checkInstalledGameExe())
+        return 1;
     }
     // Yes: fall through and launch with the current Game.exe.
   }

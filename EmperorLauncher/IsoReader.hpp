@@ -12,6 +12,20 @@
 namespace iso
 {
   const uint32_t kSector = 2048;
+  const uint32_t kMaxDirBytes = 16u << 20; // a directory listing is a few KB; refuse absurd sizes from a damaged image
+
+  // Names come from the image: only plain file names may be written to disk (no "..", no folders,
+  // no drive letters, no characters Windows forbids), so a damaged or crafted .iso cannot write
+  // outside the target folder.
+  inline bool safeName(const std::wstring& name)
+  {
+    if (name.empty() || name == L"." || name == L"..")
+      return false;
+    for (wchar_t c : name)
+      if (c < 0x20 || wcschr(L"\\/:*?\"<>|", c))
+        return false;
+    return true;
+  }
 
   struct Entry
   {
@@ -123,6 +137,8 @@ namespace iso
       const std::vector<uint8_t>& r = joliet_ ? jolietRoot : primaryRoot;
       root_.directory = true;
       root_.extents.push_back({ le32(&r[2]), le32(&r[10]) });
+      if (le32(&r[10]) == 0 || le32(&r[10]) > kMaxDirBytes)
+        return;
       valid_ = true;
     }
 
@@ -150,6 +166,8 @@ namespace iso
     bool listDir(const Entry& dir, std::vector<Entry>& out)
     {
       std::vector<uint8_t> data;
+      if (dir.extents.empty() || dir.extents[0].second > kMaxDirBytes)
+        return false;
       if (!readSectors(dir.extents[0].first, dir.extents[0].second, data))
         return false;
       uint32_t pos = 0;
@@ -162,6 +180,8 @@ namespace iso
         const uint8_t* rec = &data[pos];
         uint8_t flags = rec[25];
         uint8_t nameLen = rec[32];
+        if (33u + nameLen > len)                                     // name must lie inside its record
+          return false;
         bool special = nameLen == 1 && (rec[33] == 0 || rec[33] == 1); // "." and ".."
         if (!special && !(flags & 0x01))                            // skip hidden/associated entries
         {
@@ -220,6 +240,8 @@ namespace iso
         return false;
       for (auto& e : entries)
       {
+        if (!safeName(e.name))
+          return false;
         std::wstring childRel = rel.empty() ? e.name : rel + L"\\" + e.name;
         if (e.directory)
         {

@@ -5,6 +5,7 @@
 #include "Lang.hpp"
 #include "IsoReader.hpp"
 #include "Installer.hpp"
+#include "LauncherLog.hpp"
 #include <filesystem>
 #include <fdi.h>
 #include <fcntl.h>
@@ -44,6 +45,7 @@ void extractPatchExe(std::string path)
       if (std::filesystem::exists(candidate))
       {
         sourcePath = candidate;
+        launcherLog::write("Install: patch file %s", candidate.c_str());
         break;
       }
     }
@@ -53,18 +55,18 @@ void extractPatchExe(std::string path)
     std::wstring message = std::wstring(T(
       L"The official Westwood/EA v1.09 patch was not found.\n\n"
       L"Please place your own EM109EN.EXE (English) or EM109DE.EXE (German)\n"
-      L"next to EmperorReborn.exe in this folder:\n\n    ",
+      L"next to EmperorSpice.exe in this folder:\n\n    ",
       L"Der offizielle Westwood/EA-Patch 1.09 wurde nicht gefunden.\n\n"
       L"Bitte lege deine eigene EM109DE.EXE (deutsch) oder EM109EN.EXE (englisch)\n"
-      L"neben EmperorReborn.exe in diesen Ordner:\n\n    ")) +
+      L"neben EmperorSpice.exe in diesen Ordner:\n\n    ")) +
       toWide(getExeDir()) + T(
-      L"\n\nThis file is copyrighted by EA/Westwood and is not distributed with Emperor Reborn.\n\n"
+      L"\n\nThis file is copyrighted by EA/Westwood and is not distributed with Emperor Spice.\n\n"
       L"Click OK after you have copied the file, or Cancel to quit.",
       L"\n\nDie Datei ist urheberrechtlich gesch\u00fctzt (EA/Westwood) und wird nicht mitgeliefert.\n\n"
       L"Klicke auf OK, sobald du die Datei kopiert hast, oder auf Abbrechen zum Beenden.");
 
     if (MessageBoxW(nullptr, message.c_str(),
-          T(L"Emperor Reborn - v1.09 patch required", L"Emperor Reborn - Patch 1.09 ben\u00f6tigt"),
+          T(L"Emperor Spice - v1.09 patch required", L"Emperor Spice - Patch 1.09 ben\u00f6tigt"),
           MB_OKCANCEL | MB_ICONWARNING) == IDCANCEL)
       exit(1);
   }
@@ -150,7 +152,11 @@ void patch(const std::string& installDir)
   std::string gameExePath = installDir + "\\Emperor.EXE";
   release_assert(RegSetKeyValueA(HKEY_LOCAL_MACHINE, "Software\\Westwood\\Emperor", "InstallPath", REG_SZ, gameExePath.c_str(), DWORD(gameExePath.size()) + 1) == ERROR_SUCCESS);
 
-  RTPatchApply32((char*)command.c_str(), patchCallback, 1);
+  // 0 = patched. Anything else (e.g. "Missing or Invalid Registry/INI entry" answered with Cancel) leaves
+  // the unpatched Game.exe behind; the caller checks the Game.exe checksum afterwards.
+  int patchResult = RTPatchApply32((char*)command.c_str(), patchCallback, 1);
+  printf("Patch result: %d\n", patchResult);
+  launcherLog::write("Install: patch result %d", patchResult);
 
   release_assert(RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr) == ERROR_SUCCESS);
   release_assert(RegDeleteTreeA(HKEY_CURRENT_USER, "emperorlauncher_westwood_patch_temp") == ERROR_SUCCESS);
@@ -404,6 +410,9 @@ CD4
 disks\EMPEROR4
 )";
 
+// Thrown when the player cancels the installation (e.g. no CD at hand); caught in installEmperor.
+struct InstallCancelled {};
+
 std::string getDiskPath(const std::string& volumeName, const std::string& friendlyName)
 {
 
@@ -427,7 +436,11 @@ std::string getDiskPath(const std::string& volumeName, const std::string& friend
     }
 
     printf("Not found!\n");
-    MessageBoxW(nullptr, (T(L"Please insert / mount ", L"Bitte lege ein bzw. binde ein: ") + toWide(friendlyName)).c_str(), L"Emperor Spice", MB_OK);
+    if (MessageBoxW(nullptr, (T(L"Please insert / mount ", L"Bitte lege ein bzw. binde ein: ") + toWide(friendlyName) +
+                              T(L"\n\nOK = search again, Cancel = stop the installation.",
+                                L"\n\nOK = erneut suchen, Abbrechen = Installation beenden.")).c_str(),
+                    L"Emperor Spice", MB_OKCANCEL | MB_ICONINFORMATION) != IDOK)
+      throw InstallCancelled();
   }
 }
 
@@ -440,7 +453,8 @@ void copyFile(const std::string& source, const std::string& destination)
   std::filesystem::path src(source), dst(destination);
   if (std::filesystem::is_regular_file(src) && std::filesystem::is_directory(dst))
     dst /= src.filename();
-  std::filesystem::copy(src, dst);
+  // Overwrite: a second attempt after a cancelled or failed installation finds the files already there.
+  std::filesystem::copy(src, dst, std::filesystem::copy_options::overwrite_existing);
 }
 
 void copyFolderRecursive(const std::string& source, const std::string& destination)
@@ -475,7 +489,38 @@ static void isoError(const std::wstring& isoPath)
               L"Emperor Spice", MB_OK | MB_ICONERROR);
 }
 
+static bool installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages);
+
 bool installEmperor(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages)
+{
+  launcherLog::write("Install: start (%s)", isoImages.empty() ? "CDs" : "ISO files");
+  bool ok = false;
+  try
+  {
+    ok = installEmperorSteps(installDir, isoImages);
+  }
+  catch (const InstallCancelled&)
+  {
+    launcherLog::write("Install: cancelled");
+  }
+  catch (const std::exception& e)
+  {
+    launcherLog::write("Install: error: %s", e.what());
+    MessageBoxW(nullptr, (T(L"The installation stopped with an error:\n\n", L"Die Installation wurde mit einem Fehler beendet:\n\n") +
+                          toWide(e.what())).c_str(), L"Emperor Spice", MB_OK | MB_ICONERROR);
+  }
+  // The unpacked copy of disc 1 (about 650 MB) is only needed during the installation.
+  std::error_code ec;
+  std::filesystem::remove_all(installDir + "\\_iso_disc1", ec);
+  // Not finished (e.g. cancelled at disc 3): remove Game.exe, so the next start offers the installation
+  // again instead of starting a game with missing discs. The files already copied are simply overwritten.
+  if (!ok)
+    std::filesystem::remove(installDir + "\\Game.exe", ec);
+  launcherLog::write("Install: %s", ok ? "files done" : "not completed");
+  return ok;
+}
+
+static bool installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages)
 {
   std::filesystem::create_directories(installDir);
 
