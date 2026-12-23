@@ -34,7 +34,7 @@
 - **Geld-Cheat** (optional, nur Einzelspieler): im Launcher unter „Mods & Extras“ einschalten, dann gibt **Strg+Umschalt+M** im Spiel +25.000 Credits. Im Multiplayer ist er gesperrt.
 
 
-<p align="center"><img src="screenshots/launcher-de.png" alt="Launcher" width="420"></p>
+<p align="center"><img src="screenshots/launcher-de.png" alt="Launcher (dunkles Design)" width="640"></p>
 
 | Breitbild im Gefecht / widescreen battle | Hauptmenü / main menu |
 |---|---|
