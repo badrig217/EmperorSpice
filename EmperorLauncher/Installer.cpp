@@ -22,7 +22,67 @@ std::string getExeDir()
   return slash == std::string::npos ? std::string(".") : p.substr(0, slash);
 }
 
-void extractPatchExe(std::string path)
+// Thrown when the player cancels the installation (e.g. no CD at hand); caught in installEmperor.
+struct InstallCancelled {};
+
+// Thrown when a step fails, with a message for the player; caught in installEmperor.
+struct InstallError
+{
+  std::wstring message;
+};
+
+static void check(bool ok, const wchar_t* en, const wchar_t* de, const std::string& file = "")
+{
+  if (ok)
+    return;
+  launcherLog::write("Install: failed: %s %s (Windows error %lu)", launcherLog::utf8(en).c_str(), file.c_str(), GetLastError());
+  throw InstallError{ T(en, de) + (file.empty() ? std::wstring() : L"\n\n" + toWide(file)) };
+}
+
+static void checkWrite(bool ok, const std::string& file)
+{
+  check(ok, L"A file could not be written. Is the disk full, or is the game still running?",
+            L"Eine Datei konnte nicht geschrieben werden. Ist die Festplatte voll oder l\u00e4uft das Spiel noch?", file);
+}
+
+static void checkPatch(bool ok)
+{
+  check(ok, L"The v1.09 patch could not be started. Is EM109DE.EXE or EM109EN.EXE the official, complete patch? "
+            L"A virus scanner can also block it.",
+            L"Der Patch 1.09 lie\u00df sich nicht starten. Ist die EM109DE.EXE bzw. EM109EN.EXE der offizielle, vollst\u00e4ndige Patch? "
+            L"Auch ein Virenscanner kann ihn blockieren.");
+}
+
+// Files copied from a CD can be write-protected; then they could not be replaced or patched later.
+static void makeWritable(const std::filesystem::path& file)
+{
+  std::error_code ec;
+  std::filesystem::permissions(file, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, ec);
+}
+
+static void writeFile(const std::string& path, const void* data, size_t size, const char* mode = "wb")
+{
+  makeWritable(path);
+  FILE* f = fopen(path.c_str(), mode);
+  checkWrite(f != nullptr, path);
+  const bool written = fwrite(data, 1, size, f) == size;
+  const bool closed = fclose(f) == 0;
+  checkWrite(written && closed, path);
+}
+
+// Copies one file, replacing an existing one - even a write-protected one.
+static void replaceFile(const std::filesystem::path& source, const std::filesystem::path& destination)
+{
+  makeWritable(destination);
+  check(CopyFileW(source.wstring().c_str(), destination.wstring().c_str(), FALSE) != FALSE,
+        L"A file could not be copied. Is the disk full, is the game still running, or is the CD damaged?",
+        L"Eine Datei konnte nicht kopiert werden. Ist die Festplatte voll, l\u00e4uft das Spiel noch oder ist die CD besch\u00e4digt?",
+        destination.string());
+  makeWritable(destination);
+}
+
+// Finds the patch next to the launcher, asks for it if it is missing.
+std::string findPatchExe()
 {
   // Copyright note: the official Westwood/EA v1.09 patch (EM109EN.EXE) is NOT
   // bundled with this program because it is copyrighted by EA/Westwood. The user
@@ -68,33 +128,26 @@ void extractPatchExe(std::string path)
     if (MessageBoxW(nullptr, message.c_str(),
           T(L"Emperor Spice - v1.09 patch required", L"Emperor Spice - Patch 1.09 ben\u00f6tigt"),
           MB_OKCANCEL | MB_ICONWARNING) == IDCANCEL)
-      exit(1);
+      throw InstallCancelled();
   }
-
-  std::error_code ec;
-  std::filesystem::copy_file(sourcePath, path,
-    std::filesystem::copy_options::overwrite_existing, ec);
-  release_assert(!ec);
+  return sourcePath;
 }
 
 void extractPatchDll(std::string patchExePath, std::string patchDllPath)
 {
   HMODULE exeModule = LoadLibraryExA(patchExePath.c_str(), NULL, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
-  release_assert(exeModule);
+  checkPatch(exeModule != nullptr);
 
   HRSRC resource = FindResourceA(exeModule, MAKEINTRESOURCEA(19274), MAKEINTRESOURCEA(20530));
-  release_assert(resource);
+  checkPatch(resource != nullptr);
 
   void* resourceData = LockResource(LoadResource(exeModule, resource));
-  release_assert(resourceData);
+  checkPatch(resourceData != nullptr);
 
   DWORD dllSize = *((DWORD*)resourceData);
   uint8_t* dllData = ((uint8_t*)resourceData) + 4;
 
-  FILE* f = fopen(patchDllPath.c_str(), "wb");
-  release_assert(f);
-  release_assert(fwrite(dllData, 1, dllSize, f) == dllSize);
-  fclose(f);
+  writeFile(patchDllPath, dllData, dllSize);
 
   FreeResource(resourceData);
   FreeLibrary(exeModule);
@@ -116,7 +169,10 @@ char* __stdcall patchCallback(int type, char* msg)
     case 11:
     case 12:
       if (msg)
+      {
         puts(msg);
+        launcherLog::write("Install: patch says (%d): %s", type, msg);
+      }
       break;
     default: break;
   }
@@ -124,42 +180,68 @@ char* __stdcall patchCallback(int type, char* msg)
   return (char*)"";
 }
 
-void patch(const std::string& installDir)
+// While this exists, HKEY_LOCAL_MACHINE points to a temporary key of the current user (in this process
+// only), so the patch finds the game folder without administrator rights.
+struct PatchRegistry
+{
+  static constexpr const char* kTempKey = "emperorlauncher_westwood_patch_temp";
+
+  explicit PatchRegistry(const std::string& gameExePath)
+  {
+    RegDeleteTreeA(HKEY_CURRENT_USER, kTempKey);
+    HKEY key = nullptr;
+    bool ok = RegCreateKeyA(HKEY_CURRENT_USER, kTempKey, &key) == ERROR_SUCCESS;
+    if (ok)
+    {
+      ok = RegOverridePredefKey(HKEY_LOCAL_MACHINE, key) == ERROR_SUCCESS;
+      RegCloseKey(key);
+    }
+    ok = ok && RegSetKeyValueA(HKEY_LOCAL_MACHINE, "Software\\Westwood\\Emperor", "InstallPath", REG_SZ,
+                               gameExePath.c_str(), DWORD(gameExePath.size()) + 1) == ERROR_SUCCESS;
+    if (!ok)
+      restore();
+    check(ok, L"The registry entry for the v1.09 patch could not be created.",
+              L"Der Registry-Eintrag f\u00fcr den Patch 1.09 konnte nicht angelegt werden.");
+  }
+  ~PatchRegistry() { restore(); }
+  PatchRegistry(const PatchRegistry&) = delete;
+  PatchRegistry& operator=(const PatchRegistry&) = delete;
+
+private:
+  static void restore()
+  {
+    RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr);
+    RegDeleteTreeA(HKEY_CURRENT_USER, kTempKey);
+  }
+};
+
+void patch(const std::string& installDir, const std::string& patchSource)
 {
   std::string patchExePath = installDir + "\\EM109EN.EXE";
   std::string patchDllPath = installDir + "\\EM109EN.DLL";
 
-  extractPatchExe(patchExePath);
+  replaceFile(patchSource, patchExePath);
   extractPatchDll(patchExePath, patchDllPath);
 
   HMODULE patchDll = LoadLibraryA(patchDllPath.c_str());
-  release_assert(patchDll);
+  checkPatch(patchDll != nullptr);
 
   typedef int(__stdcall* PFN_RTPatchApply32)(char*, void*, int);
   PFN_RTPatchApply32 RTPatchApply32 = (PFN_RTPatchApply32)GetProcAddress(patchDll, "RTPatchApply32@12");
-  release_assert(RTPatchApply32);
+  checkPatch(RTPatchApply32 != nullptr);
 
   std::string command = "/z /noa \"" + patchExePath + "\"";
 
 
-  RegDeleteTreeA(HKEY_CURRENT_USER, "emperorlauncher_westwood_patch_temp");
-
-  HKEY key = nullptr;
-  release_assert(RegCreateKeyA(HKEY_CURRENT_USER, "emperorlauncher_westwood_patch_temp", &key) == ERROR_SUCCESS);
-  release_assert(RegOverridePredefKey(HKEY_LOCAL_MACHINE, key) == ERROR_SUCCESS);
-  RegCloseKey(key);
-
-  std::string gameExePath = installDir + "\\Emperor.EXE";
-  release_assert(RegSetKeyValueA(HKEY_LOCAL_MACHINE, "Software\\Westwood\\Emperor", "InstallPath", REG_SZ, gameExePath.c_str(), DWORD(gameExePath.size()) + 1) == ERROR_SUCCESS);
-
-  // 0 = patched. Anything else (e.g. "Missing or Invalid Registry/INI entry" answered with Cancel) leaves
-  // the unpatched Game.exe behind; the caller checks the Game.exe checksum afterwards.
-  int patchResult = RTPatchApply32((char*)command.c_str(), patchCallback, 1);
+  int patchResult;
+  {
+    PatchRegistry registry(installDir + "\\Emperor.EXE");
+    // 0 = patched. Anything else (e.g. "Missing or Invalid Registry/INI entry" answered with Cancel) leaves
+    // the unpatched Game.exe behind; the caller checks the Game.exe checksum afterwards.
+    patchResult = RTPatchApply32((char*)command.c_str(), patchCallback, 1);
+  }
   printf("Patch result: %d\n", patchResult);
   launcherLog::write("Install: patch result %d", patchResult);
-
-  release_assert(RegOverridePredefKey(HKEY_LOCAL_MACHINE, nullptr) == ERROR_SUCCESS);
-  release_assert(RegDeleteTreeA(HKEY_CURRENT_USER, "emperorlauncher_westwood_patch_temp") == ERROR_SUCCESS);
 
   FreeLibrary(patchDll);
 
@@ -210,10 +292,11 @@ FNFDINOTIFY(fnNotify) {
 
     printf("Extracting %s\n", dest.data());
 
-    std::filesystem::create_directories(dest.substr(0, dest.find_last_of('\\')));
+    std::error_code ec; // no exceptions through cabinet.dll; a failed open (-1) stops the extraction
+    std::filesystem::create_directories(dest.substr(0, dest.find_last_of('\\')), ec);
     // _O_TRUNC: when installing over an existing copy, the patched Game.exe is larger than the one in the
     // cabinet. Without it the old end stays in the file, and the patch no longer recognises Game.exe.
-    SetFileAttributesA(dest.c_str(), FILE_ATTRIBUTE_NORMAL); // may be write-protected
+    makeWritable(dest);
     return fnFileOpen(dest.data(), _O_BINARY | _O_CREAT | _O_TRUNC | _O_WRONLY | _O_SEQUENTIAL, _S_IREAD | _S_IWRITE);
   }
 
@@ -249,18 +332,21 @@ void ExtractCabinetFiles(
     cpuUNKNOWN,  //only used by the 16-bit version of FDI
     &erf);       //pointer the FDI error structure
 
-  release_assert(hfdi);
+  check(hfdi != nullptr, L"Windows could not open the game archive.", L"Windows konnte das Spielarchiv nicht \u00f6ffnen.", pszCabinetName);
 
-
-  release_assert(FDICopy(hfdi,   //FDI handle
+  bSuccessful = FDICopy(hfdi,   //FDI handle
     (char*)pszCabinetName,       //the cabinet name
     (char*)pszCabinetPath,       //the cabinet path
     0,                           //not used, set to zero
     fnNotify,                    //function for notifications
     NULL,                        //not used, set to NULL
-    (char*)pszDestinationDir)); //this value is application-specific
+    (char*)pszDestinationDir); //this value is application-specific
 
   FDIDestroy(hfdi);
+  check(bSuccessful != FALSE,
+        L"The game files could not be unpacked. Is the disk full, or is the CD / ISO file damaged?",
+        L"Die Spieldateien konnten nicht entpackt werden. Ist die Festplatte voll oder die CD bzw. ISO-Datei besch\u00e4digt?",
+        pszCabinetName);
 }
 
 
@@ -410,9 +496,6 @@ CD4
 disks\EMPEROR4
 )";
 
-// Thrown when the player cancels the installation (e.g. no CD at hand); caught in installEmperor.
-struct InstallCancelled {};
-
 std::string getDiskPath(const std::string& volumeName, const std::string& friendlyName)
 {
 
@@ -444,17 +527,21 @@ std::string getDiskPath(const std::string& volumeName, const std::string& friend
   }
 }
 
+void copyFolderRecursive(const std::string& source, const std::string& destination);
+
 void copyFile(const std::string& source, const std::string& destination)
 {
   printf("Copying %s\n", destination.c_str());
   // Copying a file into an existing folder: name the target explicitly (same result as
-  // std::filesystem::copy(file, folder) with MSVC, but works the same everywhere). A folder as
-  // source (WOLAPI) keeps the old behaviour: its files are copied into the destination folder.
+  // std::filesystem::copy(file, folder) with MSVC, but works the same everywhere). For a
+  // folder as source (WOLAPI) its files are copied into the destination folder.
   std::filesystem::path src(source), dst(destination);
-  if (std::filesystem::is_regular_file(src) && std::filesystem::is_directory(dst))
+  if (std::filesystem::is_directory(src))
+    return copyFolderRecursive(source, destination);
+  if (std::filesystem::is_directory(dst))
     dst /= src.filename();
   // Overwrite: a second attempt after a cancelled or failed installation finds the files already there.
-  std::filesystem::copy(src, dst, std::filesystem::copy_options::overwrite_existing);
+  replaceFile(src, dst);
 }
 
 void copyFolderRecursive(const std::string& source, const std::string& destination)
@@ -474,30 +561,88 @@ void copyFolderRecursive(const std::string& source, const std::string& destinati
 }
 
 // Extracts one disc image to destDir, printing progress to the console window.
-static bool extractIso(const std::wstring& isoPath, const std::string& label, const std::string& destDir)
+static void extractIso(const std::wstring& isoPath, const std::string& label, const std::string& destDir)
 {
   iso::Image image{ std::filesystem::path(isoPath) };
-  if (!image.valid() || image.volumeLabel() != label)
-    return false;
-  printf("Extracting %s from %ls\n", label.c_str(), isoPath.c_str());
-  return image.extractAll(std::filesystem::path(destDir), [](const std::wstring& file) { printf("  %ls\n", file.c_str()); });
+  bool ok = image.valid() && image.volumeLabel() == label;
+  if (ok)
+  {
+    printf("Extracting %s from %ls\n", label.c_str(), isoPath.c_str());
+    ok = image.extractAll(std::filesystem::path(destDir), [](const std::wstring& file) { printf("  %ls\n", file.c_str()); });
+  }
+  if (ok)
+    return;
+  checkWrite(!image.writeFailed(), destDir);
+  launcherLog::write("Install: could not read %s", launcherLog::utf8(isoPath).c_str());
+  throw InstallError{ T(L"The ISO image could not be read:\n\n", L"Das ISO-Abbild konnte nicht gelesen werden:\n\n") + isoPath };
 }
 
-static void isoError(const std::wstring& isoPath)
+static void showInstallError(const std::wstring& message)
 {
-  MessageBoxW(nullptr, (T(L"The ISO image could not be read:\n\n", L"Das ISO-Abbild konnte nicht gelesen werden:\n\n") + isoPath).c_str(),
+  MessageBoxW(nullptr, (T(L"The installation stopped:\n\n", L"Die Installation wurde abgebrochen:\n\n") + message +
+                        T(L"\n\nPlease start EmperorSpice.exe again to repeat it.",
+                          L"\n\nBitte starte EmperorSpice.exe erneut, um sie zu wiederholen.")).c_str(),
               L"Emperor Spice", MB_OK | MB_ICONERROR);
 }
 
-static bool installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages);
+// Texts from Windows (std::exception) are in the system's code page, e.g. with umlauts.
+static std::wstring systemText(const char* text)
+{
+  int n = MultiByteToWideChar(CP_ACP, 0, text, -1, nullptr, 0);
+  if (n <= 0)
+    return L"";
+  std::wstring w(size_t(n), L'\0');
+  MultiByteToWideChar(CP_ACP, 0, text, -1, w.data(), n);
+  w.pop_back(); // terminating zero
+  return w;
+}
+
+// The Game.exe that was there before (e.g. from a mod) is set aside while installing. It is only given up
+// once the installation is complete, so cancelling never costs the player a working game.
+static std::string previousGameExe(const std::string& installDir) { return installDir + "\\Game.exe.previous"; }
+
+static bool gameExeUnpacked = false; // did this run get as far as writing a new Game.exe?
+
+static void setGameExeAside(const std::string& installDir)
+{
+  const std::string gameExe = installDir + "\\Game.exe", previous = previousGameExe(installDir);
+  if (!std::filesystem::exists(gameExe))
+    return;
+  makeWritable(gameExe);
+  std::error_code ec;
+  if (std::filesystem::exists(previous)) // left by an installation that was killed: that one is the player's
+    std::filesystem::remove(gameExe, ec);
+  else
+    std::filesystem::rename(gameExe, previous, ec);
+  checkWrite(!ec, gameExe);
+}
+
+static void finishGameExe(const std::string& installDir, bool ok)
+{
+  const std::string gameExe = installDir + "\\Game.exe", previous = previousGameExe(installDir);
+  std::error_code ec;
+  if (ok)
+    std::filesystem::remove(previous, ec);
+  else if (std::filesystem::exists(previous, ec))
+  {
+    std::filesystem::remove(gameExe, ec);
+    std::filesystem::rename(previous, gameExe, ec);
+  }
+  else if (gameExeUnpacked)
+    std::filesystem::remove(gameExe, ec); // half installed: without Game.exe the next start offers the installation again
+}
+
+static void installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages);
 
 bool installEmperor(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages)
 {
   launcherLog::write("Install: start (%s)", isoImages.empty() ? "CDs" : "ISO files");
   bool ok = false;
+  gameExeUnpacked = false;
   try
   {
-    ok = installEmperorSteps(installDir, isoImages);
+    installEmperorSteps(installDir, isoImages);
+    ok = true;
   }
   catch (const InstallCancelled&)
   {
@@ -506,22 +651,25 @@ bool installEmperor(const std::string& installDir, const std::map<std::string, s
   catch (const std::exception& e)
   {
     launcherLog::write("Install: error: %s", e.what());
-    MessageBoxW(nullptr, (T(L"The installation stopped with an error:\n\n", L"Die Installation wurde mit einem Fehler beendet:\n\n") +
-                          toWide(e.what())).c_str(), L"Emperor Spice", MB_OK | MB_ICONERROR);
+    showInstallError(systemText(e.what()));
+  }
+  catch (const InstallError& e)
+  {
+    showInstallError(e.message);
   }
   // The unpacked copy of disc 1 (about 650 MB) is only needed during the installation.
   std::error_code ec;
   std::filesystem::remove_all(installDir + "\\_iso_disc1", ec);
-  // Not finished (e.g. cancelled at disc 3): remove Game.exe, so the next start offers the installation
-  // again instead of starting a game with missing discs. The files already copied are simply overwritten.
-  if (!ok)
-    std::filesystem::remove(installDir + "\\Game.exe", ec);
+  std::filesystem::remove(installDir + "\\EM109EN.EXE", ec);
+  std::filesystem::remove(installDir + "\\EM109EN.DLL", ec);
+  finishGameExe(installDir, ok);
   launcherLog::write("Install: %s", ok ? "files done" : "not completed");
   return ok;
 }
 
-static bool installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages)
+static void installEmperorSteps(const std::string& installDir, const std::map<std::string, std::wstring>& isoImages)
 {
+  const std::string patchSource = findPatchExe(); // first, so a missing patch is noticed before copying for minutes
   std::filesystem::create_directories(installDir);
 
   // Base install + patch to v1.09
@@ -532,11 +680,7 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
     if (iso1 != isoImages.end())
     {
       // Disc 1 is unpacked to a temporary folder first; the normal install steps then read from there.
-      if (!extractIso(iso1->second, "EMPEROR1", isoTemp))
-      {
-        isoError(iso1->second);
-        return false;
-      }
+      extractIso(iso1->second, "EMPEROR1", isoTemp);
       diskPath = isoTemp;
     }
     else
@@ -554,24 +698,15 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
     copyFile(diskPath + "\\INSTALL\\UNINSTLL.EXE", installDir);
     copyFile(diskPath + "\\WOLAPI", installDir + "\\WOL");
 
-    FILE* f = fopen((installDir + "\\Emperor.DAT").c_str(), "wb");
-    release_assert(f);
-    release_assert(fwrite(EmperorDat, 1, sizeof(EmperorDat), f) == sizeof(EmperorDat));
-    fclose(f);
+    writeFile(installDir + "\\Emperor.DAT", EmperorDat, sizeof(EmperorDat));
+    writeFile(installDir + "\\Woldata.KEY", WoldataKey, sizeof(WoldataKey));
+    writeFile(installDir + "\\KEYS.MAP", KeysMap, sizeof(KeysMap));
 
-    f = fopen((installDir + "\\Woldata.KEY").c_str(), "wb");
-    release_assert(f);
-    release_assert(fwrite(WoldataKey, 1, sizeof(WoldataKey), f) == sizeof(WoldataKey));
-    fclose(f);
-
-    f = fopen((installDir + "\\KEYS.MAP").c_str(), "wb");
-    release_assert(f);
-    release_assert(fwrite(KeysMap, 1, sizeof(KeysMap), f) == sizeof(KeysMap));
-    fclose(f);
-
+    setGameExeAside(installDir);
+    gameExeUnpacked = true;
     ExtractCabinetFiles("Game1.cab", (diskPath + "\\INSTALL\\").c_str(), installDir.c_str());
 
-    patch(installDir);
+    patch(installDir, patchSource);
 
     if (iso1 != isoImages.end())
     {
@@ -586,11 +721,7 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
     if (iso != isoImages.end())
     {
       // Discs 2-4 are copied 1:1, so the image is unpacked straight into place.
-      if (!extractIso(iso->second, "EMPEROR2", installDir + "\\disks\\EMPEROR2"))
-      {
-        isoError(iso->second);
-        return false;
-      }
+      extractIso(iso->second, "EMPEROR2", installDir + "\\disks\\EMPEROR2");
     }
     else
     {
@@ -605,11 +736,7 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
     if (iso != isoImages.end())
     {
       // Discs 2-4 are copied 1:1, so the image is unpacked straight into place.
-      if (!extractIso(iso->second, "EMPEROR3", installDir + "\\disks\\EMPEROR3"))
-      {
-        isoError(iso->second);
-        return false;
-      }
+      extractIso(iso->second, "EMPEROR3", installDir + "\\disks\\EMPEROR3");
     }
     else
     {
@@ -624,11 +751,7 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
     if (iso != isoImages.end())
     {
       // Discs 2-4 are copied 1:1, so the image is unpacked straight into place.
-      if (!extractIso(iso->second, "EMPEROR4", installDir + "\\disks\\EMPEROR4"))
-      {
-        isoError(iso->second);
-        return false;
-      }
+      extractIso(iso->second, "EMPEROR4", installDir + "\\disks\\EMPEROR4");
     }
     else
     {
@@ -638,11 +761,5 @@ static bool installEmperorSteps(const std::string& installDir, const std::map<st
   }
 
   // resource.cfg, patched to point at the disk directories we just created
-  {
-    FILE* f = fopen((installDir + "\\resource.cfg").c_str(), "w");
-    release_assert(f);
-    release_assert(fwrite(resourceCfg.data(), 1, resourceCfg.size(), f) == resourceCfg.size());
-    fclose(f);
-  }
-  return true;
+  writeFile(installDir + "\\resource.cfg", resourceCfg.data(), resourceCfg.size(), "w");
 }

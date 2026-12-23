@@ -44,6 +44,7 @@ namespace iso
     Image& operator=(const Image&) = delete;
 
     bool valid() const { return valid_; }
+    bool writeFailed() const { return writeFailed_; } // extractAll failed because of the target disk, not the image
     const std::string& volumeLabel() const { return label_; }
 
     // Extracts the whole image into destDir. progress(relativePath) is called for every file.
@@ -92,6 +93,7 @@ namespace iso
   private:
     FILE* f_ = nullptr;
     bool valid_ = false;
+    bool writeFailed_ = false;
     bool joliet_ = false;
     std::string label_;
     Entry root_;
@@ -207,9 +209,14 @@ namespace iso
 
     bool extractFile(const Entry& e, const std::filesystem::path& dest)
     {
+      std::error_code ec; // an older copy may be write-protected (copied from a CD)
+      std::filesystem::permissions(dest, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, ec);
       FILE* out = _wfopen(dest.wstring().c_str(), L"wb");
       if (!out)
+      {
+        writeFailed_ = true;
         return false;
+      }
       std::vector<uint8_t> buf(1 << 20);
       bool ok = true;
       for (auto& ext : e.extents)
@@ -219,12 +226,20 @@ namespace iso
         while (left > 0 && ok)
         {
           uint32_t n = left < buf.size() ? left : uint32_t(buf.size());
-          ok = fread(buf.data(), 1, n, f_) == n && fwrite(buf.data(), 1, n, out) == n;
+          ok = fread(buf.data(), 1, n, f_) == n;
+          if (ok && fwrite(buf.data(), 1, n, out) != n)
+          {
+            ok = false;
+            writeFailed_ = true;
+          }
           left -= n;
         }
       }
       if (fclose(out) != 0)
+      {
         ok = false;
+        writeFailed_ = true;
+      }
       return ok;
     }
 
