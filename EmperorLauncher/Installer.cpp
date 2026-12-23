@@ -205,7 +205,10 @@ FNFDINOTIFY(fnNotify) {
     printf("Extracting %s\n", dest.data());
 
     std::filesystem::create_directories(dest.substr(0, dest.find_last_of('\\')));
-    return fnFileOpen(dest.data(), _O_BINARY | _O_CREAT | _O_WRONLY | _O_SEQUENTIAL, _S_IREAD | _S_IWRITE);
+    // _O_TRUNC: when installing over an existing copy, the patched Game.exe is larger than the one in the
+    // cabinet. Without it the old end stays in the file, and the patch no longer recognises Game.exe.
+    SetFileAttributesA(dest.c_str(), FILE_ATTRIBUTE_NORMAL); // may be write-protected
+    return fnFileOpen(dest.data(), _O_BINARY | _O_CREAT | _O_TRUNC | _O_WRONLY | _O_SEQUENTIAL, _S_IREAD | _S_IWRITE);
   }
 
   case fdintCLOSE_FILE_INFO: {

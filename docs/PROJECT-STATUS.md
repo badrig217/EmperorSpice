@@ -127,7 +127,7 @@ Quelle ist bisher nur eine KI-Zusammenfassung aus einer Websuche (verweist u. a.
 
 **Debug-Log (15.11., PR #12):** Ein Haken „Debug-Log“ unter „Fehlersuche“ ersetzt „Protokoll“ und „Ruckel-Protokoll“ (Registry `DebugLog`, übernimmt den alten Wert `LogFile`; vorerst standardmäßig an). Aus = nichts wird geschrieben, alte Dateien werden gelöscht. An = alles:
 - `emperor.txt`: Uhrzeit vor jeder Zeile; Steckbrief beim Start (Launcher-Version, Windows/Wine, CPU, RAM, Grafikkarte + Treiber, Desktop-Modus, alle Launcher-Einstellungen, Game.exe, Archive in DATA mit Kennzeichnung [mods]/[HD textures]/[HD fonts], Speicher); Spielmeldungen; Ruckler (PerfLog); geladene Texturen bis zur ersten Mission (TextureTrace); Speicher alle 60 s und beim Missionsstart (genutzt, freier Adressraum, größter freier Block); **Hänger-Wächter** (15 s kein Bild und keine Logzeile → Stelle im Hauptthread mit Aufrufkette, bis zu 6 Meldungen); **Absturz-Bericht** (Ausnahme, Modul+Offset, Register, Aufrufkette) und `emperor_crash.dmp` (Minidump). Code: `EmperorHooks/DebugLog.cpp`, `Log.cpp`.
-- `launcher.txt` (`EmperorLauncher/LauncherLog.hpp`): Version, Ordner, Game.exe-MD5, Einstellungen beim Spielen, Ergebnis von Grafik-Paket/Schrift/Mods/HD-Texturen, Grafik-Werkstatt (Dauer, Fehler), Start und Exit-Code von Game.exe.
+- `emperor_launcher.txt` (`EmperorLauncher/LauncherLog.hpp`): Version, Ordner, Game.exe-MD5, Einstellungen beim Spielen, Ergebnis von Grafik-Paket/Schrift/Mods/HD-Texturen, Grafik-Werkstatt (Dauer, Fehler), Start und Exit-Code von Game.exe.
 - Unter Wine getestet: Steckbrief, Hänger-Meldung mit richtiger Aufrufkette, Absturz-Bericht mit Dump.
 - Karte und Spieler stehen schon in den Spielmeldungen („Map: …“, „gSetupInit list…“).
 

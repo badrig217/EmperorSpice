@@ -748,7 +748,7 @@ LRESULT onDebugLogCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM
 {
   settings.debugLog = SendMessage(debugLogCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
   settings.writeSettings();
-  launcherLog::open(gGameDir, settings.debugLog); // off: launcher.txt is removed right away
+  launcherLog::open(gGameDir, settings.debugLog); // off: emperor_launcher.txt is removed right away
   launcherLog::write("Debug log switched on");
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
@@ -1394,12 +1394,12 @@ int wmain(int argc, wchar_t* argv[])
   page = PageLog;
   {
     title(T(L"Log", L"Protokoll"));
-    // Debug log: data\emperor.txt + launcher.txt with everything we record (EmperorHooks/DebugLog.cpp,
+    // Debug log: data\emperor.txt + emperor_launcher.txt with everything we record (EmperorHooks/DebugLog.cpp,
     // PerfLog.cpp, TextureTrace.cpp, LauncherLog.hpp). Off = nothing is recorded, old files are deleted.
     debugLogCheckbox = check(T(L"Debug log", L"Debug-Log"), X, 148, 420);
-    muted(T(L"Records system info, crashes, hangs, stutters and memory in data\\emperor.txt and launcher.txt. "
+    muted(T(L"Records system info, crashes, hangs, stutters and memory in data\\emperor.txt and emperor_launcher.txt. "
             L"Off = nothing is recorded.",
-            L"Zeichnet Systeminfos, Abst\u00fcrze, H\u00e4nger, Ruckler und Speicher in data\\emperor.txt und launcher.txt auf. "
+            L"Zeichnet Systeminfos, Abst\u00fcrze, H\u00e4nger, Ruckler und Speicher in data\\emperor.txt und emperor_launcher.txt auf. "
             L"Aus = es wird nichts aufgezeichnet."),
           descX, 172, descW, 40);
     muted(T(L"Ctrl+Shift+L in the game sets a marker in the log.", L"Strg+Umschalt+L im Spiel setzt eine Marke ins Log."), descX, 214, descW, 20);
