@@ -12,7 +12,7 @@ Das Ziel des Projektinhabers: ein „Remaster durch Modernisieren“. Die Origin
 
 | Version | Inhalt |
 |---|---|
-| v1.0 | Fork, deutsch/englischer Launcher mit moderner DPI-fester Oberfläche, Installer von CDs **oder ISO-Dateien** (eigener ISO9660/Joliet-Leser, Disc-Erkennung über Inhalt, Ordner-Scan), Patch 1.09 DE/EN wird automatisch angewendet, Grafik-Paket (dgVoodoo2 + ReShade mit SMAA, Curves, Vibrance, LumaSharpen) wird beim Build geladen und per SHA256 geprüft, Desktop-Verknüpfung, Geld-Cheat (Strg+Umschalt+G = +25.000, nur Einzelspieler), neue README und INSTALL.txt, Aufräumen der Altlasten |
+| v1.0 | Fork, deutsch/englischer Launcher mit moderner DPI-fester Oberfläche, Installer von CDs **oder ISO-Dateien** (eigener ISO9660/Joliet-Leser, Disc-Erkennung über Inhalt, Ordner-Scan), Patch 1.09 DE/EN wird automatisch angewendet, Grafik-Paket (dgVoodoo2 + ReShade mit SMAA, Curves, Vibrance, LumaSharpen) wird beim Build geladen und per SHA256 geprüft, Desktop-Verknüpfung, Geld-Cheat (Strg+Umschalt+M = +25.000, nur Einzelspieler), neue README und INSTALL.txt, Aufräumen der Altlasten |
 | v1.1 | Kamera-Zoom (Original/1,25/1,5/1,75), große Meldungen im Spiel (SmallHD 2x aus DejaVu Sans, ab 1440p automatisch an), Absicherung des Multiplayers (aus dem technischen Review), Versionsnummer 1.1 |
 
 Alles davon hat der Projektinhaber auf Windows 11, deutsche Version, 2560×1440, AMD RX 7800 XT getestet. Die einzige Ausnahme ist der Multiplayer, dafür steht ein Test mit zwei Rechnern noch aus.

@@ -47,12 +47,14 @@ INSTALLATION
    (Das Programm ist nicht kostenpflichtig digital signiert.)
 
 5. Fertig. Auf dem Desktop liegt die Verknuepfung
-   "Emperor Spice". Aufloesung waehlen, "Spielen" klicken.
+   "Emperor Spice". Auf der Seite "Grafik" die Aufloesung
+   waehlen, "Spielen" klicken.
    Die CDs werden danach nicht mehr gebraucht.
 
 GRAFIK-PAKET (dgVoodoo2 + ReShade)
 ----------------------------------
-- Im Launcher ein-/ausschaltbar ("Grafik-Paket").
+- Im Launcher auf der Seite "Grafik" unter "Grafikstil":
+  Original (aus), Modern (Standard) oder HD.
 - Im Spiel:  Rollen-Taste = Effekte ein/aus
              Pos1         = ReShade-Menue (Schaerfe, Kontrast ...)
 - In dgVoodoo KEINE Kantenglaettung (MSAA) einschalten - das
@@ -89,11 +91,12 @@ INSTALL
    No = select the 4 ISO files (any order).
    Windows SmartScreen? -> "More info" -> "Run anyway".
 5. Done. Use the "Emperor Spice" desktop shortcut, pick a
-   resolution and click "Play". The CDs are no longer needed.
+   resolution on the "Graphics" page and click "Play". The CDs are no longer needed.
 
 GRAPHICS PACK
 -------------
-- Toggle it in the launcher ("Graphics pack").
+- Choose it on the launcher's "Graphics" page under
+  "Graphics look": Original (off), Modern (default) or HD.
 - In game: Scroll Lock = effects on/off, Home = ReShade menu.
 - Do NOT enable MSAA in dgVoodoo (the game hangs); ReShade SMAA
   does the anti-aliasing.

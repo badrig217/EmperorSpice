@@ -18,7 +18,7 @@ mods\
 
 Bei jedem Klick auf **Spielen** packt der Launcher alle Mods in eigene Archive, die das Spiel statt der Originale benutzt. Die Originaldateien bleiben unverändert.
 
-- **Mod ausschalten:** einen Unterstrich vor den Ordnernamen setzen (`_MeineMod`), oder alle Mods im Launcher unter „Extras“ abhaken.
+- **Mod ausschalten:** einen Unterstrich vor den Ordnernamen setzen (`_MeineMod`), oder alle Mods im Launcher auf der Seite „Mods & Extras“ abschalten (Häkchen „Mods aus dem Ordner mods laden“).
 - **Mehrere Mods mit derselben Datei:** Es gewinnt die Mod, die im Alphabet weiter hinten steht. Mit Nummern lässt sich die Reihenfolge festlegen, z. B. `10_Basis`, `20_Feinschliff`.
 - **Multiplayer:** Alle Spieler müssen dieselben Mods aktiv haben, sonst laufen die Partien auseinander.
 
@@ -53,7 +53,7 @@ Gib nur deine eigenen geänderten Dateien weiter, keine kompletten Spielarchive.
 
 Put files into **`mods\<YourMod>\<ARCHIVE>\<path in the game>`** (e.g. `mods\MyMod\MODEL\Rules.txt`, `mods\MyMod\3DDATA\Textures\AT_Windtrap.tga`). Each time you click **Play**, the launcher packs all mods into extra archives that the game uses instead of the originals. The original files are never changed.
 
-- Disable a mod: prefix its folder with `_`, or untick mods under "Extras" in the launcher.
+- Disable a mod: prefix its folder with `_`, or switch off all mods on the launcher's "Mods & extras" page (tick box "Load mods from the mods folder").
 - Same file in several mods: the mod that comes later alphabetically wins (use `10_`, `20_` …).
 - Multiplayer: everybody needs the same mods.
 - Starting point: double-click `modding\Extract game files.cmd`. It copies the game's own files (newest version each) to `mods\_Original\`, which the launcher ignores. Add `-All` to include the maps (~1 GB).
