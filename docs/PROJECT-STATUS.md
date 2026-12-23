@@ -12,7 +12,7 @@ Das Ziel des Projektinhabers: ein „Remaster durch Modernisieren“. Die Origin
 
 | Version | Inhalt |
 |---|---|
-| v1.0 | Fork, deutsch/englischer Launcher mit moderner DPI-fester Oberfläche, Installer von CDs **oder ISO-Dateien** (eigener ISO9660/Joliet-Leser, Disc-Erkennung über Inhalt, Ordner-Scan), Patch 1.09 DE/EN wird automatisch angewendet, Grafik-Paket (dgVoodoo2 + ReShade mit SMAA, Curves, Vibrance, LumaSharpen) wird beim Build geladen und per SHA256 geprüft, Desktop-Verknüpfung, Geld-Cheat (Strg+Umschalt+G = +25.000, nur Einzelspieler), neue README und INSTALL.txt, Aufräumen der Altlasten |
+| v1.0 | Fork, deutsch/englischer Launcher mit moderner DPI-fester Oberfläche, Installer von CDs **oder ISO-Dateien** (eigener ISO9660/Joliet-Leser, Disc-Erkennung über Inhalt, Ordner-Scan), Patch 1.09 DE/EN wird automatisch angewendet, Grafik-Paket (dgVoodoo2 + ReShade mit SMAA, Curves, Vibrance, LumaSharpen) wird beim Build geladen und per SHA256 geprüft, Desktop-Verknüpfung, Geld-Cheat (Strg+Umschalt+M = +25.000, nur Einzelspieler), neue README und INSTALL.txt, Aufräumen der Altlasten |
 | v1.1 | Kamera-Zoom (Original/1,25/1,5/1,75), große Meldungen im Spiel (SmallHD 2x aus DejaVu Sans, ab 1440p automatisch an), Absicherung des Multiplayers (aus dem technischen Review), Versionsnummer 1.1 |
 
 Alles davon hat der Projektinhaber auf Windows 11, deutsche Version, 2560×1440, AMD RX 7800 XT getestet. Die einzige Ausnahme ist der Multiplayer, dafür steht ein Test mit zwei Rechnern noch aus.
@@ -201,6 +201,7 @@ Log vom Projektinhaber (Karte #M30 Da'Ja Sada, ~150 eigene Einheiten): 82 Meldun
 - dgVoodoo-MSAA: Das Spiel hängt sich auf.
 
 ### Bekannte Punkte
+- **Installation (Test des Projektinhabers, 23.12.):** Erster Versuch „Ja = CDs“ ohne CD → Endlosschleife in der CD-Abfrage (kein Abbrechen). Danach Installation aus ISO-Dateien: Patch-Warnung „Missing or Invalid Registry/INI entry“, Game.exe blieb ungepatcht (MD5 `0514d2f0…`, `EM109DE.EXE` MD5 `1fd4a87b…`, 5.843.383 Bytes), der Launcher meldete trotzdem Erfolg. Ein weiterer Versuch endete mit stillem Schließen. Nach Löschen von `data` lief die Installation sauber durch. Ursache nicht geklärt (der deutsche Patch sucht `HKLM\SOFTWARE\Westwood\Emperor` `InstallPath`, also denselben Eintrag, den der Launcher setzt). Geplant im PR „Installer robuster“: Abbrechen in der CD-Abfrage, Überschreiben statt Absturz bei vorhandenem `data`, Patch-Ergebnis und Game.exe-MD5 prüfen, Spielordner dem Patch direkt übergeben.
 - CD-Prüfung (`EmperorHooks/DoCdCheck.cpp`, Gefechte/Mehrspieler): Die Schleife prüft immer nur den ersten CD-Pfad (`0x7CBC50` ist eigentlich eine Tabelle von Pfaden, `0x7CBC68` deren Anzahl). Gefunden in einem offenen PR bei Reborn (SadPencil, Okt. 2026). Nur reparieren, falls das Spiel trotz Installation nach der CD fragt.
 - Einmal hat sich der AMD-Treiber zurückgesetzt („D3D11: Removing Device“), mit Zoom 1,25. Beim Wiederholen trat es nicht auf, vermutlich Zufall.
 - Fehlende Texturen und Modelle im Log (`MISSING UNIT FILE … HK_Wall` usw.) stammen aus dem Original und sind harmlos.

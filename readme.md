@@ -22,18 +22,19 @@
 - **Eigener Installer** – installiert das Spiel von deinen 4 CDs **oder direkt aus ISO-Dateien** (ohne sie in Windows einzubinden) und spielt den Patch ein. Die alten Installer und der SafeDisc-Kopierschutz, die unter Windows 10/11 nicht mehr laufen, werden nicht benötigt.
 - **Echtes Breitbild** (16:9) bis 2560×1440, inklusive angepasster Seitenleiste und Menüs.
 - **Grafik-Paket** (abschaltbar): 16-fache anisotrope Texturfilterung über dgVoodoo2 sowie Kantenglättung (SMAA), mehr Kontrast und Nachschärfen über ReShade. Dazu der Grafikstil **„HD“**: doppelte Renderauflösung (Supersampling), Leuchten bei Explosionen und Lichtern (Bloom), kräftigere Farben und AMD-CAS-Schärfe.
-- **Zweisprachiger Launcher** (Deutsch/Englisch) mit moderner Oberfläche.
+- **Zweisprachiger Launcher** (Deutsch/Englisch) mit moderner Oberfläche, **hell oder dunkel** (neu in 1.2, folgt der Windows-Einstellung) und übersichtlichen Seiten: Start, Grafik, Mehrspieler, Mods & Extras, Problemlösung, Protokoll.
 - **Flüssiges Karten-Scrollen**, Zwischensequenzen wahlweise im Originalformat 4:3.
 - **Multiplayer** über direkte IP-Verbindung (der alte Westwood-Online-Server existiert nicht mehr).
 - **Desktop-Verknüpfung** wird nach der Installation automatisch angelegt.
 - **Weiter herauszoomen** (neu in 1.1): im Launcher unter „Kamera-Zoom“ bis 1,75x, empfohlen 1,5x.
 - **Große Meldungen und Hinweise im Spiel** (neu in 1.1): die kleine Spielschrift doppelt so groß und scharf, neu gezeichnet aus der freien Schrift DejaVu Sans. Ab 1440p wird sie automatisch vorgeschlagen.
-- **Mods ganz einfach** (neu): Dateien in den Ordner `mods` legen, der Launcher baut daraus beim Start die Spielarchive. Originaldateien als Vorlage holt `modding\Extract game files.cmd`. Anleitung: [modding/MODDING.md](modding/MODDING.md).
-- **HD-Texturen per KI** (neu, optional): Die Grafik-Werkstatt im Launcher rechnet die Texturen deines Spiels auf deinem PC mit KI (Real-ESRGAN) hoch: schärfere Bau-Icons, überarbeitete Einheiten und Gebäude mit erhaltener Spielerfarbe, schärferer Boden. Dauert einmalig etwa 5 bis 30 Minuten, danach per Häkchen an- und abschaltbar. Braucht eine Grafikkarte mit Vulkan (praktisch alle aktuellen).
+- **Mods ganz einfach** (neu in 1.2): Dateien in den Ordner `mods` legen, der Launcher baut daraus beim Start die Spielarchive. Originaldateien als Vorlage holt `modding\Extract game files.cmd`. Anleitung: [modding/MODDING.md](modding/MODDING.md).
+- **HD-Texturen per KI** (neu in 1.2, optional): Die Grafik-Werkstatt im Launcher rechnet die Texturen deines Spiels auf deinem PC mit KI (Real-ESRGAN) hoch: schärfere Bau-Icons, überarbeitete Einheiten und Gebäude mit erhaltener Spielerfarbe, schärferer Boden. Dauert einmalig etwa 5 bis 30 Minuten, danach per Häkchen an- und abschaltbar. Braucht eine Grafikkarte mit Vulkan (praktisch alle aktuellen).
+- **Ruhigeres Radar** (neu in 1.2, optional): Kein Nebel-Flackern mehr auf dem Radar an Klippen. Ändert nur die Anzeige, nicht das Spiel.
 - **Geld-Cheat** (optional, nur Einzelspieler): im Launcher unter „Mods & Extras“ einschalten, dann gibt **Strg+Umschalt+M** im Spiel +25.000 Credits. Im Multiplayer ist er gesperrt.
 
 
-<p align="center"><img src="screenshots/launcher-de.png" alt="Launcher" width="420"></p>
+<p align="center"><img src="screenshots/launcher-de.png" alt="Launcher (dunkles Design)" width="640"></p>
 
 | Breitbild im Gefecht / widescreen battle | Hauptmenü / main menu |
 |---|---|
@@ -56,14 +57,14 @@
 5. **Installationsquelle wählen:**
    - **Ja – von den CDs:** CD 1 einlegen (oder ISO in Windows einbinden), die weiteren CDs fragt der Installer nacheinander ab.
    - **Nein – aus ISO-Dateien:** die ISO-Dateien der 4 CDs auswählen (Mehrfachauswahl mit Strg). Welche Datei welche CD ist, erkennt der Launcher selbst am Datenträgernamen (`EMPEROR1`–`EMPEROR4`).
-6. Nach der Installation liegt eine Verknüpfung **„Emperor Spice“** auf dem Desktop. Im Launcher Auflösung wählen und auf **Spielen** klicken.
+6. Nach der Installation liegt eine Verknüpfung **„Emperor Spice“** auf dem Desktop. Im Launcher auf der Seite **„Grafik“** die Auflösung wählen und auf **Spielen** klicken.
    - **Tipp:** Wähle die Auflösung deines Monitors (z. B. 2560 x 1440 Breitbild), nicht 1280 x 720. Dann sind Schlachtfeld, Seitenleiste und Menüs gestochen scharf. Für die kleinen Meldungen „Große Meldungen und Hinweise im Spiel“ anhaken.
 
 Danach brauchst du die CDs nicht mehr.
 
 ### Das Grafik-Paket
 
-Unter **„Grafikstil“** wählst du im Launcher:
+Auf der Seite **„Grafik“** wählst du im Launcher unter **„Grafikstil“**:
 
 - **Original** – ohne Grafik-Paket, wie das Spiel von 2001.
 - **Modern** (Standard) – schärfere Texturen, glatte Kanten (SMAA), etwas mehr Kontrast.
@@ -87,7 +88,8 @@ Deine Änderungen im ReShade-Menü bleiben erhalten (am besten im Gefecht änder
 - **Texte im Spiel sehr klein:** Im Launcher unter „Mods & Extras“ **„Große Meldungen und Hinweise im Spiel“** anhaken. Alternativ eine der Auflösungen „Hochskaliert …, große UI“ wählen (dann wird das ganze Bild weicher).
 - **Grafik-Paket ausprobieren ohne Risiko:** Im Launcher den Grafikstil „Original“ wählen – alles ist wie vorher.
 - **HD ruckelt:** Grafikstil „Modern“ wählen.
-- **HD-Texturen lassen sich nicht erzeugen:** Grafiktreiber aktualisieren (Vulkan nötig). Details stehen in `data\hdtextures\realesrgan.log`. Ausschalten: Häkchen „HD-Texturen (KI)“ weg, dann ist alles wie vorher.
+- **Mauszeiger unsichtbar oder Maus hängt im Spielfenster fest:** Im Launcher auf der Seite **„Problemlösung“** „Mauszeiger immer zeigen“ bzw. „Maus nicht im Spielfenster festhalten“ anhaken.
+- **HD-Texturen lassen sich nicht erzeugen:** Grafiktreiber aktualisieren (Vulkan nötig). Details stehen in `data\hdtextures\realesrgan.log`. Ausschalten: Auf der Seite „Grafik“ das Häkchen „HD-Texturen verwenden“ entfernen, dann ist alles wie vorher.
 - **Linux / Steam Deck / macOS (experimentell):** Emperor Spice soll unter Wine, Proton und CrossOver starten, zum Beispiel über Heroic oder Lutris. Ungetestet – Rückmeldungen sind willkommen! Bekannter Kniff aus der Community: im Launcher zuerst **ohne Vollbild** mit 1920 x 1080 starten und Vollbild erst danach in Wine/Heroic einschalten.
 
 ---
@@ -102,15 +104,16 @@ Deine Änderungen im ReShade-Menü bleiben erhalten (am besten im Gefecht änder
 - **English and German game** – the v1.09 patch (`EM109EN.EXE` or `EM109DE.EXE`) is detected automatically.
 - **Own installer** – installs from your 4 CDs **or directly from ISO files** (no mounting needed) and applies the patch; the original installer and the SafeDisc copy protection are not needed.
 - **True 16:9 widescreen** up to 2560×1440, including the sidebar and menus.
-- **Graphics pack** (optional): 16x anisotropic filtering via dgVoodoo2, plus SMAA anti-aliasing, contrast and sharpening via ReShade.
-- **Bilingual launcher** (English/German) with a modern look.
+- **Graphics pack** (optional): 16x anisotropic filtering via dgVoodoo2, plus SMAA anti-aliasing, contrast and sharpening via ReShade. The **"HD"** look adds 2x supersampling, bloom on explosions and lights, stronger colours and AMD CAS sharpening.
+- **Bilingual launcher** (English/German) with a modern look, **light or dark** (new in 1.2, follows the Windows setting) and clear pages: Start, Graphics, Multiplayer, Mods & extras, Fixes, Log.
 - **Smooth map scrolling**, cutscenes optionally in their original 4:3.
 - **Multiplayer** via direct IP (the old Westwood Online servers are gone).
 - **Desktop shortcut** is created after installation.
 - **Zoom out further** (new in 1.1): "Camera zoom" in the launcher, up to 1.75x (1.5x recommended).
 - **Large in-game messages and hints** (new in 1.1): the small in-game font at 2x, sharp, redrawn from the free DejaVu Sans font. Suggested automatically from 1440p.
-- **Easy modding** (new): drop files into the `mods` folder and the launcher builds the game archives at start. `modding\Extract game files.cmd` copies the original files as a starting point. Guide: [modding/MODDING.md](modding/MODDING.md).
-- **AI HD textures** (new, optional): the graphics workshop in the launcher upscales your game's textures on your PC with AI (Real-ESRGAN): sharper build icons, reworked units and buildings that keep the player colour, sharper terrain. Takes about 5 to 30 minutes once, then a tick box switches them on and off. Needs a Vulkan graphics card (practically all current ones).
+- **Easy modding** (new in 1.2): drop files into the `mods` folder and the launcher builds the game archives at start. `modding\Extract game files.cmd` copies the original files as a starting point. Guide: [modding/MODDING.md](modding/MODDING.md).
+- **AI HD textures** (new in 1.2, optional): the graphics workshop in the launcher upscales your game's textures on your PC with AI (Real-ESRGAN): sharper build icons, reworked units and buildings that keep the player colour, sharper terrain. Takes about 5 to 30 minutes once, then a tick box switches them on and off. Needs a Vulkan graphics card (practically all current ones).
+- **Calmer radar** (new in 1.2, optional): no more fog flicker on the radar at cliffs. Display only, the game itself is unchanged.
 - **Money cheat** (optional, single player only): enable it under "Mods & extras" in the launcher, then **Ctrl+Shift+M** adds 25,000 credits. Disabled in multiplayer.
 
 
@@ -126,11 +129,11 @@ Deine Änderungen im ReShade-Menü bleiben erhalten (am besten im Gefecht änder
 2. Copy `EM109EN.EXE` (or `EM109DE.EXE`) next to `EmperorSpice.exe`.
 3. Run `EmperorSpice.exe`, confirm the installation and choose the source: **Yes** = CDs (insert disc 1), **No** = select the 4 ISO files (the launcher identifies each disc by its label `EMPEROR1`–`EMPEROR4`).
 4. Confirm. If Windows SmartScreen appears, click **"More info" → "Run anyway"** (the program is not commercially code-signed).
-5. Use the **Emperor Spice** desktop shortcut from then on, pick a resolution and click **Play**. Tip: pick your monitor's native resolution (e.g. 2560 x 1440 widescreen) rather than 1280 x 720 – everything gets sharp – and tick "Large in-game messages and hints".
+5. Use the **Emperor Spice** desktop shortcut from then on, pick a resolution on the **Graphics** page and click **Play**. Tip: pick your monitor's native resolution (e.g. 2560 x 1440 widescreen) rather than 1280 x 720 – everything gets sharp – and tick "Large in-game messages and hints".
 
-**Graphics pack:** choose the look in the launcher: Original, Modern (default) or HD (2x supersampling, bloom, stronger colours, CAS sharpening; needs a stronger GPU). Scroll Lock toggles the effects, Home opens the ReShade menu. Do **not** enable MSAA in dgVoodoo – the game hangs with it; anti-aliasing is done by ReShade (SMAA).
+**Graphics pack:** choose the look on the launcher's **Graphics** page: Original, Modern (default) or HD (2x supersampling, bloom, stronger colours, CAS sharpening; needs a stronger GPU). Scroll Lock toggles the effects, Home opens the ReShade menu. Do **not** enable MSAA in dgVoodoo – the game hangs with it; anti-aliasing is done by ReShade (SMAA).
 
-**Problems?** Attach `data\emperor.txt` to an [issue](../../issues) (if it is missing, tick "Debug log" under "Log" and reproduce the problem; also attach `launcher.txt` and, after a crash, `emperor_crash.dmp`).
+**Problems?** Attach `data\emperor.txt` to an [issue](../../issues) (if it is missing, tick "Debug log" under "Log" and reproduce the problem; also attach `launcher.txt` and, after a crash, `emperor_crash.dmp`). Invisible mouse pointer or mouse stuck in the game window: see the **Fixes** page in the launcher.
 
 **Linux / Steam Deck / macOS (experimental):** Emperor Spice should start under Wine, Proton and CrossOver (e.g. via Heroic or Lutris). Untested – feedback welcome! Community tip: start the launcher with **Fullscreen off** at 1920 x 1080 and switch fullscreen on in Wine/Heroic afterwards.
 
