@@ -11,6 +11,8 @@ f fcn.Base.vf_1c_4028f0 @ 0x4028f0
 f fcn.ResourceLibrary_ReadIndexes @ 0x402f90
 f fcn.ResourceLibrary_Load @ 0x403490
 f fcn.ResourceLibrary_OpenData @ 0x403b70
+f fcn.ResourceManager_CloseFile @ 0x404030
+f fcn.ResourceManager_OpenFile @ 0x405aa0
 f fcn.Base.vf_44_4060a0 @ 0x4060a0
 f fcn.Base.vf_48_4060b0 @ 0x4060b0
 f fcn.RenderDecal.Unknown @ 0x40b910
@@ -406,9 +408,11 @@ f fcn.CBaseWrapper.ProcessChangeUpdate @ 0x47d0d0
 f fcn.Base.vf_1c_47d100 @ 0x47d100
 f fcn.Host @ 0x47e1b0
 f fcn.CBaseWrapper @ 0x47e3f0
+f fcn.BattleManager_Tick @ 0x47e940
 f fcn.AddStartingUnitsToWorld @ 0x47ec20
 f fcn.GetSecondHumanSide @ 0x47f170
 f fcn.StoreSideBuildings @ 0x480200
+f fcn.BattleManager_Save @ 0x480bc0
 f fcn.AddSkirmishGameStartingUnits @ 0x4818a0
 f fcn.Base.vf_4_482500 @ 0x482500
 f fcn.Base.vf_1c_4825c0 @ 0x4825c0

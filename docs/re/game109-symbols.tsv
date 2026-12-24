@@ -12,6 +12,8 @@
 0x00402f90	func	ResourceLibrary_ReadIndexes	manual		reads PREFIX0001.RFH ... until the first gap
 0x00403490	func	ResourceLibrary_Load	manual		thiscall(name, uint32* size, 0, 0) -> file data
 0x00403b70	func	ResourceLibrary_OpenData	manual		opens the RFDs (whole file into one malloc block if flag set)
+0x00404030	func	ResourceManager_CloseFile	manual		thiscall(file**), ret 4
+0x00405aa0	func	ResourceManager_OpenFile	manual		thiscall(dirKey, name, mode, 0) -> file or 0, ret 0x10
 0x004060a0	func	Base::vf_44_4060a0	vtable		shared by 16 vtables, slot 0x44
 0x004060b0	func	Base::vf_48_4060b0	vtable		shared by 13 vtables, slot 0x48
 0x0040b910	func	RenderDecal::Unknown	logstr		named after its log message
@@ -407,9 +409,11 @@
 0x0047d100	func	Base::vf_1c_47d100	vtable		shared by 3 vtables, slot 0x1c
 0x0047e1b0	func	Host	logstr		named after its log message
 0x0047e3f0	func	CBaseWrapper	logstr		named after its log message
+0x0047e940	func	BattleManager_Tick	manual		thiscall on [0x817c0c]: one logic step, calls 0x50a0f0
 0x0047ec20	func	AddStartingUnitsToWorld	logstr		named after its log message
 0x0047f170	func	GetSecondHumanSide	logstr		named after its log message
 0x00480200	func	StoreSideBuildings	logstr		named after its log message
+0x00480bc0	func	BattleManager_Save	manual		thiscall on [0x817c0c] (file): writes the complete .igs save
 0x004818a0	func	AddSkirmishGameStartingUnits	logstr		named after its log message
 0x00482500	func	Base::vf_4_482500	vtable		shared by 2 vtables, slot 0x4
 0x004825c0	func	Base::vf_1c_4825c0	vtable		shared by 3 vtables, slot 0x1c
