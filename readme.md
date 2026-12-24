@@ -31,6 +31,7 @@
 - **Mods ganz einfach** (neu in 1.2): Dateien in den Ordner `mods` legen, der Launcher baut daraus beim Start die Spielarchive. Originaldateien als Vorlage holt `modding\Extract game files.cmd`. Anleitung: [modding/MODDING.md](modding/MODDING.md).
 - **HD-Texturen per KI** (neu in 1.2, optional): Die Grafik-Werkstatt im Launcher rechnet die Texturen deines Spiels auf deinem PC mit KI (Real-ESRGAN) hoch: schärfere Bau-Icons, überarbeitete Einheiten und Gebäude mit erhaltener Spielerfarbe, schärferer Boden. Dauert einmalig etwa 5 bis 30 Minuten, danach per Häkchen an- und abschaltbar. Braucht eine Grafikkarte mit Vulkan (praktisch alle aktuellen).
 - **Ruhigeres Radar** (neu in 1.2, optional): Kein Nebel-Flackern mehr auf dem Radar an Klippen. Ändert nur die Anzeige, nicht das Spiel.
+- **Automatisches Speichern** (neu in 1.2, optional): speichert im Einzelspieler alle 3 bis 30 Minuten, benannt nach Haus, Karte und Uhrzeit. Eigene Spielstände werden nie gelöscht.
 - **Geld-Cheat** (optional, nur Einzelspieler): im Launcher unter „Mods & Extras“ einschalten, dann gibt **Strg+Umschalt+M** im Spiel +25.000 Credits. Im Multiplayer ist er gesperrt.
 
 
@@ -114,6 +115,7 @@ Deine Änderungen im ReShade-Menü bleiben erhalten (am besten im Gefecht änder
 - **Easy modding** (new in 1.2): drop files into the `mods` folder and the launcher builds the game archives at start. `modding\Extract game files.cmd` copies the original files as a starting point. Guide: [modding/MODDING.md](modding/MODDING.md).
 - **AI HD textures** (new in 1.2, optional): the graphics workshop in the launcher upscales your game's textures on your PC with AI (Real-ESRGAN): sharper build icons, reworked units and buildings that keep the player colour, sharper terrain. Takes about 5 to 30 minutes once, then a tick box switches them on and off. Needs a Vulkan graphics card (practically all current ones).
 - **Calmer radar** (new in 1.2, optional): no more fog flicker on the radar at cliffs. Display only, the game itself is unchanged.
+- **Automatic saves** (new in 1.2, optional): saves every 3 to 30 minutes in single player, named after house, map and time. Your own saves are never deleted.
 - **Money cheat** (optional, single player only): enable it under "Mods & extras" in the launcher, then **Ctrl+Shift+M** adds 25,000 credits. Disabled in multiplayer.
 
 
