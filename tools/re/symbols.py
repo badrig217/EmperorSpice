@@ -40,6 +40,7 @@ MANUAL = {
     0x404030: ('ResourceManager_CloseFile', 'thiscall(file**), ret 4'),
     0x405aa0: ('ResourceManager_OpenFile', 'thiscall(dirKey, name, mode, 0) -> file or 0, ret 0x10'),
     0x47e940: ('BattleManager_Tick', 'thiscall on [0x817c0c]: one logic step, calls 0x50a0f0'),
+    0x574ca0: ('MapDisplayName', 'cdecl(map folder name) -> wide text, 0 without #tag, "ERR: ..." if unknown'),
     0x480bc0: ('BattleManager_Save', 'thiscall on [0x817c0c] (file): writes the complete .igs save'),
     0x4ab330: ('Font_Load', '(mapPath, tgaPath, rowHeight, flag)'),
     0x4abcc0: ('MoveGroups_CreateFromOrder', 'thiscall on [world+0xabd8] (packet): group for >= 2 units'),

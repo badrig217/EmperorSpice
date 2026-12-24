@@ -134,3 +134,6 @@ Generated names for ~1,200 functions, the classes, the developers' source files 
 - Do not save when: `[[0x7cb9d4]+0x24]` != 0 (network game), byte `[0xb7da25]` != 0 (online/coop, the game hides Save there), byte `[[0x817c0c]+0x54]` != 0 (battle is ending), `[0x817c0c]` == 0.
 - The load list `0x5749b0` shows every `*.igs` in the folder whose header is valid.
 - The game has its own campaign autosave (`0x48d890` -> `0x48d800`, names like "AutosaveChap1", options `AutoSave`/`AutoSaveName`). It writes only the campaign state (`0x48de30`), not a running battle.
+- Used by `EmperorHooks/AutoSave.cpp` (hook on `0x47e940`). Names: map folder name from the setup object (`0x535450` on `[0x7d75d4]`), display name in the game's language from `0x574ca0(folderName)` (string table section "Frontend", key `#T5`, `#M30` ...), house = side object `+4` (0 Atreides, 1 Ordos, 2 Harkonnen, order of `[HouseTypes]` in rules.txt).
+- The load list cuts the file name at the **first** dot (`0x574a88`), so a save name must not contain a dot. It is sorted by the file's creation time, not by name.
+- Game.exe's C runtime is single-threaded: call its file functions only from the main thread.

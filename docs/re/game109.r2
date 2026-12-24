@@ -1412,6 +1412,7 @@ f fcn.unitWormRider.vf_4 @ 0x5729a0
 f fcn.CUnitObject.vf_c8_572a50 @ 0x572a50
 f fcn.unitWormRider.vf_29c @ 0x572a60
 f fcn.Base.vf_d4_572fa0 @ 0x572fa0
+f fcn.MapDisplayName @ 0x574ca0
 f fcn.CUuid.Set_From_Guid @ 0x575570
 f fcn.OnDocumentComplete @ 0x57ac00
 f fcn.CheckForWinCondition @ 0x57b5b0

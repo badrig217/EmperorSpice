@@ -128,6 +128,8 @@ nmake</Command>
     <ClInclude Include="GameMessage.hpp" />
     <ClInclude Include="GameState.hpp" />
     <ClInclude Include="RadarCalm.hpp" />
+    <ClInclude Include="AutoSave.hpp" />
+    <ClInclude Include="AutoSaveName.hpp" />
     <ClInclude Include="DebugLog.hpp" />
     <ClInclude Include="CameraZoom.hpp" />
     <ClInclude Include="ReShadeAddon.hpp" />
@@ -162,6 +164,7 @@ nmake</Command>
     <ClCompile Include="GroupMove.cpp" />
     <ClCompile Include="GameMessage.cpp" />
     <ClCompile Include="RadarCalm.cpp" />
+    <ClCompile Include="AutoSave.cpp" />
     <ClCompile Include="DebugLog.cpp" />
     <ClCompile Include="CameraZoom.cpp" />
     <ClCompile Include="ReShadeAddon.cpp" />

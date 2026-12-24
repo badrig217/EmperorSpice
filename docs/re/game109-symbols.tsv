@@ -1413,6 +1413,7 @@
 0x00572a50	func	CUnitObject::vf_c8_572a50	vtable	Dune3\Model\unitWormRider.cpp	shared by 2 vtables, slot 0xc8
 0x00572a60	func	unitWormRider::vf_29c	vtable	Dune3\Model\unitWormRider.cpp	vtbl 0x5d9e34 slot 0x29c
 0x00572fa0	func	Base::vf_d4_572fa0	vtable		shared by 29 vtables, slot 0xd4
+0x00574ca0	func	MapDisplayName	manual		cdecl(map folder name) -> wide text, 0 without #tag, "ERR: ..." if unknown
 0x00575570	func	CUuid::Set_From_Guid	logstr		named after its log message
 0x0057ac00	func	OnDocumentComplete	logstr		named after its log message
 0x0057b5b0	func	CheckForWinCondition	logstr		named after its log message
