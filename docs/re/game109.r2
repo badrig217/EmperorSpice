@@ -571,6 +571,8 @@ f fcn.TriggerSound @ 0x4b1980
 f fcn.TriggerWeapon @ 0x4b1a70
 f fcn.SpeedChange @ 0x4b1b00
 f fcn.SetLight @ 0x4b1c00
+f fcn.BattleScreen_OnKey @ 0x4b6a20
+f fcn.BattleScreen_KeyAction @ 0x4bbda0
 f fcn.Base.vf_274_4c0930 @ 0x4c0930
 f fcn.Base.vf_198_4c0c90 @ 0x4c0c90
 f fcn.Base.vf_108_4c0f90 @ 0x4c0f90
@@ -600,6 +602,9 @@ f fcn.Base.vf_14_4cf240 @ 0x4cf240
 f fcn.CInputLayer.Failed @ 0x4d3420
 f fcn.CInstalledSettings.Read @ 0x4d4390
 f fcn.Manager @ 0x4d67b0
+f fcn.KeyMap_Load @ 0x4d7fb0
+f fcn.KeyMap_Find @ 0x4d8020
+f fcn.KeyMap_Add @ 0x4d8060
 f fcn.KeyState @ 0x4d8330
 f fcn.KeyState_2 @ 0x4d8380
 f fcn.CLANLobby.SendPingResponse @ 0x4d92c0

@@ -572,6 +572,8 @@
 0x004b1a70	func	TriggerWeapon	logstr		named after its log message
 0x004b1b00	func	SpeedChange	logstr		named after its log message
 0x004b1c00	func	SetLight	logstr		named after its log message
+0x004b6a20	func	BattleScreen_OnKey	manual		thiscall(vk, down): returns early while the chat line is open
+0x004bbda0	func	BattleScreen_KeyAction	manual		thiscall(action, down): switch on key action id
 0x004c0930	func	Base::vf_274_4c0930	vtable		shared by 10 vtables, slot 0x274
 0x004c0c90	func	Base::vf_198_4c0c90	vtable		shared by 9 vtables, slot 0x198
 0x004c0f90	func	Base::vf_108_4c0f90	vtable		shared by 39 vtables, slot 0x108
@@ -601,6 +603,9 @@
 0x004d3420	func	CInputLayer::Failed	logstr		named after its log message
 0x004d4390	func	CInstalledSettings::Read	logstr		named after its log message
 0x004d67b0	func	Manager	logstr		named after its log message
+0x004d7fb0	func	KeyMap_Load	manual		thiscall: KEYS.MAP or the default table 0x606090
+0x004d8020	func	KeyMap_Find	manual		thiscall(vk, modifiers) -> action id or 0x67, first match wins
+0x004d8060	func	KeyMap_Add	manual		thiscall(action, vk | modifiers << 16): appends, several keys per action work
 0x004d8330	func	KeyState	logstr		named after its log message
 0x004d8380	func	KeyState_2	logstr		named after its log message
 0x004d92c0	func	CLANLobby::SendPingResponse	logstr		named after its log message
