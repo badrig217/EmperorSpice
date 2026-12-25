@@ -15,6 +15,7 @@
 // renumbered, so the game sees no gap.
 #include <atomic>
 #include <filesystem>
+#include <functional>
 #include <string>
 
 namespace hdTextures
@@ -30,6 +31,12 @@ namespace hdTextures
     std::atomic<int> total{ 0 };
     std::atomic<bool> cancel{ false };
   };
+
+  // Upscales every picture in `in` 4x into `out` (Real-ESRGAN x4plus). Calls poll() twice a second; false = stop.
+  // Returns "" or an error text. Also used by MovieWorkshop.cpp.
+  std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
+                      const std::function<bool()>& poll);
+  std::wstring widen(const std::string& s);
 
   // toolDir contains realesrgan-ncnn-vulkan.exe and models\realesrgan-x4plus.{param,bin}.
   bool toolAvailable(const fs::path& toolDir);

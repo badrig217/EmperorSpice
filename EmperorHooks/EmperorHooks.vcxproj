@@ -154,6 +154,7 @@ nmake</Command>
     <ClCompile Include="PickingTracer.cpp" />
     <ClCompile Include="InGameHudFix.cpp" />
     <ClCompile Include="MovieFix.cpp" />
+    <ClCompile Include="HdMovie.cpp" />
     <ClCompile Include="SmoothScroll.cpp" />
     <ClCompile Include="MoneyCheat.cpp" />
     <ClCompile Include="PerfLog.cpp" />

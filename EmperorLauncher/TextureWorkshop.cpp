@@ -25,7 +25,7 @@ namespace hdTextures
 
   bool generated(const fs::path& gameDir) { return hdCore::generated(gameDir); }
 
-  static std::wstring widen(const std::string& s)
+  std::wstring widen(const std::string& s)
   {
     if (s.empty()) return L"";
     int n = MultiByteToWideChar(CP_ACP, 0, s.c_str(), int(s.size()), nullptr, 0);
@@ -35,7 +35,7 @@ namespace hdTextures
   }
 
   // Runs Real-ESRGAN on a folder, without a console window. Output goes to realesrgan.log next to the work folder.
-  static std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
+  std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
                              const std::function<bool()>& poll)
   {
     std::wstring cmd = L"\"" + (toolDir / kExe).wstring() + L"\" -i \"" + in.wstring() + L"\" -o \"" + out.wstring() +

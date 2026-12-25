@@ -34,6 +34,16 @@ jobs:
         shell: pwsh
         run: .\package.ps1 -Version ci -PlatformToolset v143
 
+      # HD cutscenes: write a synthetic movie with Windows' H.264 encoder and read it back (no game files needed)
+      - name: Test the HD movie encoder and decoder
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars32.bat"
+          if not exist "%SystemRoot%\SysWOW64\mfplat.dll" (echo ::warning::no Media Foundation on this runner, test skipped & exit /b 0)
+          cd tools\hdmovie-test
+          cl /nologo /std:c++20 /EHsc /O2 /DUNICODE /D_UNICODE roundtrip.cpp || exit /b 1
+          roundtrip.exe
+
       - name: Upload package
         uses: actions/upload-artifact@v6
         with:
@@ -41,4 +51,37 @@ jobs:
           path: |
             dist/EmperorSpice-vci.zip
             dist/EmperorSpice-vci.zip.sha256
+          if-no-files-found: error
+
+  # Vorübergehend, vor dem Mergen von PR 20 entfernen: Testbuild mit PR 19 (automatisches Speichern) und
+  # PR 20 (HD-Video) zusammen. Führt PR 19 nur auf dem Build-Rechner dazu, nichts wird gemergt oder gepusht.
+  joint-test:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Add PR 19 (this build only)
+        shell: bash
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git merge --no-commit --no-ff 8217d06 || true
+          conflicts=$(git diff --name-only --diff-filter=U)
+          if [ -n "$conflicts" ] && [ "$conflicts" != "docs/reverse-engineering.md" ]; then echo "::error::unexpected conflicts: $conflicts"; exit 1; fi
+          test -f EmperorHooks/AutoSave.cpp && test -f EmperorHooks/HdMovie.cpp
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Build and package (Release/x86)
+        shell: pwsh
+        run: .\package.ps1 -Version test-19-20 -PlatformToolset v143
+
+      - name: Upload package
+        uses: actions/upload-artifact@v6
+        with:
+          name: EmperorSpice-gemeinsamer-Test
+          path: dist/EmperorSpice-vtest-19-20.zip
           if-no-files-found: error

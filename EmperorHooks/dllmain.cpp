@@ -10,6 +10,7 @@
 #include "PickingTracer.hpp"
 #include "InGameHudFix.hpp"
 #include "MovieFix.hpp"
+#include "HdMovie.hpp"
 #include "SmoothScroll.hpp"
 #include "WrapWinsock.hpp"
 #include "Log.hpp"
@@ -138,6 +139,7 @@ void runHooks()
   // Cutscene (Bink) 4:3 pillarbox. Diagnostic-only for now: identifies the movie blit and confirms the
   // Bink path in emperor.txt while a cutscene plays. Safe to call regardless of the setting.
   initMovieFix(settings.cutscene43);
+  initHdMovie(settings.hdMovies);      // HD picture for the cutscenes (display only)
 
   // Framerate-normalized smooth map scrolling. Independent of widescreen, so it is installed here on its
   // own setting. Patches Game.exe once; the per-frame multiplier is driven from EndScene.

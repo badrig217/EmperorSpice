@@ -23,6 +23,7 @@
 #include "FontPack.hpp"
 #include "ModPack.hpp"
 #include "TextureWorkshopUi.hpp"
+#include "MovieWorkshop.hpp"
 #include "LauncherLog.hpp"
 #include "LauncherUi.hpp"
 #include <vector>
@@ -350,6 +351,8 @@ HWND modsFolderButton = nullptr;
 HWND hdTexturesCheckbox = nullptr;
 HWND hdTexturesButton = nullptr;
 HWND hdTexturesStatus = nullptr;
+HWND hdMoviesCheckbox = nullptr;
+HWND hdMoviesButton = nullptr;
 HWND themeButton = nullptr;
 HWND statusLabel = nullptr;
 HWND versionLabel = nullptr;
@@ -488,7 +491,8 @@ bool generateHdTextures()
 
   launcherLog::write("Graphics workshop: generating HD textures");
   const DWORD started = GetTickCount();
-  std::wstring error = hdTexturesUi::run(window, gUiFont, S, hdToolDir(), gGameDir);
+  std::wstring error = hdTexturesUi::run(window, gUiFont, S, T(L"Graphics workshop: HD textures", L"Grafik-Werkstatt: HD-Texturen"), false,
+    [](hdTextures::Progress& p) { return hdTextures::generate(hdToolDir(), gGameDir, p); });
   launcherLog::write("Graphics workshop: %s after %lu s", error.empty() ? "done" : launcherLog::utf8(error).c_str(),
                      (GetTickCount() - started) / 1000);
   refreshHdTexturesButton();
@@ -511,6 +515,53 @@ void setHdTexturesOn(bool on)
   settings.hdTextures = on;
   settings.writeSettings();
   SendMessageA(hdTexturesCheckbox, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
+// HD cutscenes, prototype: makes the HD version of the first movie of the game. true = it is ready.
+bool generateHdMovie()
+{
+  if (MessageBoxW(window,
+        T(L"Test: the graphics workshop makes an HD version of one cutscene, the 93-second movie at the start of the game.\n\n"
+          L"All 1,396 pictures are upscaled with AI. How long that takes depends on your graphics card; the window shows an "
+          L"estimate and you can cancel at any time.\n\nStart now?",
+          L"Test: Die Grafik-Werkstatt erzeugt die HD-Version einer Zwischensequenz, und zwar vom 93 Sekunden langen Video am Spielstart.\n\n"
+          L"Alle 1.396 Bilder werden mit KI hochgerechnet. Wie lange das dauert, h\u00e4ngt von deiner Grafikkarte ab. Das Fenster zeigt "
+          L"eine Sch\u00e4tzung, und du kannst jederzeit abbrechen.\n\nJetzt starten?"),
+        T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_YESNO | MB_ICONQUESTION) != IDYES)
+    return false;
+
+  launcherLog::write("Graphics workshop: generating the HD test movie");
+  hdMovies::Result result;
+  const std::wstring error = hdTexturesUi::run(window, gUiFont, S, T(L"Graphics workshop: HD movie", L"Grafik-Werkstatt: HD-Video"), true,
+    [&](hdTextures::Progress& p) { return hdMovies::generate(hdToolDir(), gGameDir, p, result); });
+  launcherLog::write("HD movie: %s, %d frames in %.0f s, %llu bytes", error.empty() ? "done" : launcherLog::utf8(error).c_str(),
+                     result.frames, result.seconds, result.bytes);
+  if (error == L"cancelled")
+    return false;
+  if (!error.empty())
+  {
+    MessageBoxW(window, (T(L"The HD movie could not be made.\n\n", L"Das HD-Video konnte nicht erzeugt werden.\n\n") + error).c_str(),
+                T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONWARNING);
+    return false;
+  }
+  // What all 74 movies of the game (74,922 frames) would need on this PC
+  const double factor = result.frames > 0 ? 74922.0 / result.frames : 0;
+  wchar_t text[512];
+  swprintf(text, 512,
+           T(L"Done! The HD movie is switched on and plays when the game starts.\n\n"
+             L"This movie: %.1f minutes, %.0f MB\nAll 74 movies would need about %.1f hours and %.1f GB.",
+             L"Fertig! Das HD-Video ist eingeschaltet und l\u00e4uft beim Spielstart.\n\n"
+             L"Dieses Video: %.1f Minuten, %.0f MB\nAlle 74 Videos br\u00e4uchten etwa %.1f Stunden und %.1f GB."),
+           result.seconds / 60, double(result.bytes) / 1e6, result.seconds * factor / 3600, double(result.bytes) * factor / 1e9);
+  MessageBoxW(window, text, T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONINFORMATION);
+  return true;
+}
+
+void setHdMoviesOn(bool on)
+{
+  settings.hdMovies = on;
+  settings.writeSettings();
+  SendMessageA(hdMoviesCheckbox, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
 }
 
 // First start (no resolution saved yet): suggest the largest native 16:9 mode that fits the main
@@ -590,6 +641,9 @@ void loadAndApplySettings()
     settings.hdTextures = false;
   SendMessageA(hdTexturesCheckbox, BM_SETCHECK, settings.hdTextures ? BST_CHECKED : BST_UNCHECKED, 0);
   refreshHdTexturesButton();
+  if (settings.hdMovies && !hdMovies::generated(gGameDir))
+    settings.hdMovies = false;
+  SendMessageA(hdMoviesCheckbox, BM_SETCHECK, settings.hdMovies ? BST_CHECKED : BST_UNCHECKED, 0);
 
   refreshDerivedState();
 }
@@ -667,6 +721,22 @@ LRESULT onHdTexturesButtonClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM
     setHdTexturesOn(true);
   else if (!hdTextures::generated(gGameDir))
     setHdTexturesOn(false);
+  return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
+}
+
+LRESULT onHdMoviesCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  bool on = SendMessage(hdMoviesCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
+  if (on && !hdMovies::generated(gGameDir))
+    on = generateHdMovie();
+  setHdMoviesOn(on);
+  return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
+}
+
+LRESULT onHdMoviesButtonClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  if (generateHdMovie())
+    setHdMoviesOn(true);
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
 
@@ -958,6 +1028,8 @@ LRESULT handleCommand(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == shortcutButton) return OnShortcutClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == hdTexturesCheckbox) return onHdTexturesCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == hdTexturesButton) return onHdTexturesButtonClicked(hwnd, message, wParam, lParam);
+  if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == hdMoviesCheckbox) return onHdMoviesCheckboxClicked(hwnd, message, wParam, lParam);
+  if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == hdMoviesButton) return onHdMoviesButtonClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == modsCheckbox) return onModsCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == modsFolderButton) return OnModsFolderClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == testNetworkButton) return OnTestNetworkClicked(hwnd, message, wParam, lParam);
@@ -1360,20 +1432,28 @@ int wmain(int argc, wchar_t* argv[])
     SendMessageW(cameraZoomCombo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(T(L"Farther (1.5x, recommended)", L"Weiter (1,5x, empfohlen)")));
     SendMessageW(cameraZoomCombo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(T(L"Far (1.75x)", L"Sehr weit (1,75x)")));
 
-    heading(T(L"Motion", L"Bewegung"), 320);
-    smoothScrollCheckbox = check(T(L"Smooth map scrolling", L"Fl\u00fcssiges Karten-Scrollen"), X, 350, 420);
-    cutscene43Checkbox = check(T(L"Cutscene movies in 4:3 (black bars)", L"Zwischensequenzen in 4:3 (schwarze R\u00e4nder)"), X, 378, 420);
+    heading(T(L"Motion", L"Bewegung"), 312);
+    smoothScrollCheckbox = check(T(L"Smooth map scrolling", L"Fl\u00fcssiges Karten-Scrollen"), X, 340, 420);
+    cutscene43Checkbox = check(T(L"Cutscene movies in 4:3 (black bars)", L"Zwischensequenzen in 4:3 (schwarze R\u00e4nder)"), X, 366, 420);
 
     // Grafik-Werkstatt: AI-upscaled textures, made on this PC from the player's own game files.
     // Greyed out when the launcher was built without the bundled Real-ESRGAN (developer builds).
-    heading(T(L"HD textures (AI)", L"HD-Texturen (KI)"), 422);
-    hdTexturesCheckbox = check(T(L"Use HD textures", L"HD-Texturen verwenden"), X, 454, 260);
-    hdTexturesButton = button(T(L"Generate\u2026", L"Erzeugen\u2026"), X2 + 110, 450, 150);
-    hdTexturesStatus = muted(L"", descX, 482, descW, 20);
+    heading(T(L"HD textures and movies (AI)", L"HD-Texturen und -Videos (KI)"), 402);
+    hdTexturesCheckbox = check(T(L"Use HD textures", L"HD-Texturen verwenden"), X, 434, 260);
+    hdTexturesButton = button(T(L"Generate\u2026", L"Erzeugen\u2026"), X2 + 110, 430, 150);
+    hdTexturesStatus = muted(L"", descX, 462, descW, 20);
     if (!hdTextures::toolAvailable(hdToolDir()))
     {
       EnableWindow(hdTexturesCheckbox, FALSE);
       EnableWindow(hdTexturesButton, FALSE);
+    }
+    // Prototype: one movie. The result decides whether the others follow.
+    hdMoviesCheckbox = check(T(L"HD movie (test: intro only)", L"HD-Video (Test: nur Startvideo)"), X, 492, 260);
+    hdMoviesButton = button(T(L"Generate\u2026", L"Erzeugen\u2026"), X2 + 110, 488, 150);
+    if (!hdTextures::toolAvailable(hdToolDir()))
+    {
+      EnableWindow(hdMoviesCheckbox, FALSE);
+      EnableWindow(hdMoviesButton, FALSE);
     }
   }
 
@@ -1534,9 +1614,9 @@ int wmain(int argc, wchar_t* argv[])
     // The fixed presets are all 4:3, which the game expects. Picking a low one avoids locking to
     // the (often very high) desktop resolution, which makes the in-game fonts unreadably small.
     writeGraphicsSettings(gameWidth, gameHeight);
-    launcherLog::write("Play: game resolution %dx%d, fullscreen %d, graphics pack %d (style %d), large font %d, mods %d, HD textures %d",
+    launcherLog::write("Play: game resolution %dx%d, fullscreen %d, graphics pack %d (style %d), large font %d, mods %d, HD textures %d, HD movie %d",
                        gameWidth, gameHeight, int(settings.fullscreen), int(settings.graphicsPack), settings.graphicsStyle,
-                       int(settings.largeFont), int(settings.mods), int(settings.hdTextures));
+                       int(settings.largeFont), int(settings.mods), int(settings.hdTextures), int(settings.hdMovies));
 
     // Install or remove the graphics pack (dgVoodoo2 + ReShade) in the game folder.
     std::wstring packError = graphicsPack::apply(std::filesystem::path(getFolderThisExeIsIn()) / L"graphics",

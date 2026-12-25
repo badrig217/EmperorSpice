@@ -5,6 +5,7 @@
 #include <Windows.h>
 #include <CommCtrl.h>
 #include <chrono>
+#include <functional>
 #include <string>
 #include <thread>
 #include "Lang.hpp"
@@ -20,6 +21,7 @@ namespace hdTexturesUi
     HWND window = nullptr, label = nullptr, bar = nullptr, cancelButton = nullptr;
     std::chrono::steady_clock::time_point started, upscaleStarted;
     int upscaleStartDone = -1;
+    bool movie = false; // HD movie (frames) instead of textures
     std::atomic<bool> finished{ false }; // written by the worker, read by the UI loop
   };
   inline State* gState = nullptr;
@@ -28,13 +30,18 @@ namespace hdTexturesUi
   {
     const int stage = s.progress.stage, done = s.progress.done, total = s.progress.total;
     if (s.progress.cancel) return T(L"Cancelling\u2026", L"Wird abgebrochen\u2026");
+    if (s.movie && (stage == hdTextures::StagePacking || stage == hdTextures::StageDone))
+      return T(L"Finishing the movie\u2026", L"Video wird fertiggestellt\u2026");
     if (stage == hdTextures::StagePacking || stage == hdTextures::StageDone)
       return T(L"Packing the textures as a mod\u2026", L"Texturen werden als Mod eingebunden\u2026");
     if (stage != hdTextures::StageUpscaling || total == 0)
       return T(L"Reading the game files\u2026", L"Spieldateien werden gelesen\u2026");
 
     wchar_t line[256];
-    swprintf(line, 256, T(L"AI upscaling: %d of %d textures", L"KI-Hochrechnung: %d von %d Texturen"), done, total);
+    if (s.movie)
+      swprintf(line, 256, T(L"AI upscaling: %d of %d pictures", L"KI-Hochrechnung: %d von %d Bildern"), done, total);
+    else
+      swprintf(line, 256, T(L"AI upscaling: %d of %d textures", L"KI-Hochrechnung: %d von %d Texturen"), done, total);
     std::wstring text = line;
     // Time estimate from the speed since the first finished batch (the first batch includes start-up).
     auto now = std::chrono::steady_clock::now();
@@ -81,8 +88,9 @@ namespace hdTexturesUi
   }
 
   // Runs the generation with a progress window. Returns L"" on success, L"cancelled" or an error text.
-  inline std::wstring run(HWND owner, HFONT font, int (*scale)(int), const std::filesystem::path& toolDir,
-                          const std::filesystem::path& gameDir)
+  // `work` does the job (in its own thread); `movie` chooses the texts.
+  using Work = std::function<std::wstring(hdTextures::Progress&)>;
+  inline std::wstring run(HWND owner, HFONT font, int (*scale)(int), const wchar_t* title, bool movie, const Work& work)
   {
     INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS };
     InitCommonControlsEx(&icc);
@@ -96,6 +104,7 @@ namespace hdTexturesUi
     RegisterClassW(&wc);
 
     State state;
+    state.movie = movie;
     gState = &state;
     const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
     RECT wr = { 0, 0, scale(420), scale(150) };
@@ -103,7 +112,7 @@ namespace hdTexturesUi
     RECT ownerRect;
     GetWindowRect(owner, &ownerRect);
     int w = wr.right - wr.left, h = wr.bottom - wr.top;
-    state.window = CreateWindowExW(0, wc.lpszClassName, T(L"Graphics workshop: HD textures", L"Grafik-Werkstatt: HD-Texturen"), style,
+    state.window = CreateWindowExW(0, wc.lpszClassName, title, style,
                                    (ownerRect.left + ownerRect.right - w) / 2, (ownerRect.top + ownerRect.bottom - h) / 2, w, h,
                                    owner, nullptr, wc.hInstance, nullptr);
     state.label = CreateWindowExW(0, WC_STATIC, T(L"Reading the game files\u2026", L"Spieldateien werden gelesen\u2026"), WS_CHILD | WS_VISIBLE,
@@ -124,7 +133,7 @@ namespace hdTexturesUi
 
     std::wstring result;
     std::thread worker([&] {
-      result = hdTextures::generate(toolDir, gameDir, state.progress);
+      result = work(state.progress);
       state.finished = true;
       PostMessageW(state.window, WM_NULL, 0, 0); // wake the loop below
     });
