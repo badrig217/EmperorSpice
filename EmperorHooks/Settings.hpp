@@ -62,6 +62,9 @@ public:
   // EmperorLauncher/TextureWorkshop.hpp). Off until the player has generated them. Launcher only.
   bool hdTextures = false;
 
+  // Show the HD versions of the cutscenes (made by the launcher on request, see EmperorLauncher/MovieWorkshop.hpp).
+  bool hdMovies = false;
+
   // Single-player money cheat (Ctrl+Shift+M = +25,000 credits). Off by default, never active in multiplayer.
   bool moneyCheat = false;
 
@@ -200,6 +203,10 @@ public:
     if (hdTexturesTemp)
       hdTextures = *hdTexturesTemp == "1";
 
+    std::optional<std::string> hdMoviesTemp = regReadString(key, "HDMovies");
+    if (hdMoviesTemp)
+      hdMovies = *hdMoviesTemp == "1";
+
     std::optional<std::string> modsTemp = regReadString(key, "Mods");
     if (modsTemp)
       mods = *modsTemp == "1";
@@ -240,6 +247,7 @@ public:
     regWriteString(key, "LargeFont", largeFont ? "1" : "0");
     regWriteString(key, "Mods", mods ? "1" : "0");
     regWriteString(key, "HDTextures", hdTextures ? "1" : "0");
+    regWriteString(key, "HDMovies", hdMovies ? "1" : "0");
     regWriteString(key, "DebugLog", debugLog ? "1" : "0");
     regWriteString(key, "LauncherTheme", std::to_string(launcherTheme));
 

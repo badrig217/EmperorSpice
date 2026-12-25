@@ -34,6 +34,16 @@ jobs:
         shell: pwsh
         run: .\package.ps1 -Version ci -PlatformToolset v143
 
+      # HD cutscenes: write a synthetic movie with Windows' H.264 encoder and read it back (no game files needed)
+      - name: Test the HD movie encoder and decoder
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars32.bat"
+          if not exist "%SystemRoot%\SysWOW64\mfplat.dll" (echo ::warning::no Media Foundation on this runner, test skipped & exit /b 0)
+          cd tools\hdmovie-test
+          cl /nologo /std:c++20 /EHsc /O2 /DUNICODE /D_UNICODE roundtrip.cpp || exit /b 1
+          roundtrip.exe
+
       - name: Upload package
         uses: actions/upload-artifact@v6
         with:
