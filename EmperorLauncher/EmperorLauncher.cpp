@@ -353,6 +353,7 @@ HWND hdTexturesButton = nullptr;
 HWND hdTexturesStatus = nullptr;
 HWND hdMoviesCheckbox = nullptr;
 HWND hdMoviesButton = nullptr;
+HWND hdMoviesStatus = nullptr;
 HWND themeButton = nullptr;
 HWND statusLabel = nullptr;
 HWND versionLabel = nullptr;
@@ -517,46 +518,96 @@ void setHdTexturesOn(bool on)
   SendMessageA(hdTexturesCheckbox, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
 }
 
-// HD cutscenes, prototype: makes the HD version of the first movie of the game. true = it is ready.
-bool generateHdMovie()
+// HD cutscenes: button and status line for what is finished so far.
+void refreshHdMovies(const hdMovies::Status& st)
 {
-  if (MessageBoxW(window,
-        T(L"Test: the graphics workshop makes an HD version of one cutscene, the 93-second movie at the start of the game.\n\n"
-          L"All 1,396 pictures are upscaled with AI. How long that takes depends on your graphics card; the window shows an "
-          L"estimate and you can cancel at any time.\n\nStart now?",
-          L"Test: Die Grafik-Werkstatt erzeugt die HD-Version einer Zwischensequenz, und zwar vom 93 Sekunden langen Video am Spielstart.\n\n"
-          L"Alle 1.396 Bilder werden mit KI hochgerechnet. Wie lange das dauert, h\u00e4ngt von deiner Grafikkarte ab. Das Fenster zeigt "
-          L"eine Sch\u00e4tzung, und du kannst jederzeit abbrechen.\n\nJetzt starten?"),
-        T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_YESNO | MB_ICONQUESTION) != IDYES)
-    return false;
+  SetWindowTextW(hdMoviesButton, st.moviesDone == 0          ? T(L"Generate\u2026", L"Erzeugen\u2026")
+                                 : st.moviesDone < st.movies ? T(L"Continue\u2026", L"Fortsetzen\u2026")
+                                                             : T(L"Make again\u2026", L"Neu erzeugen\u2026"));
+  wchar_t text[160] = L"";
+  if (st.moviesDone > 0)
+    swprintf(text, 160, T(L"%d of %d movies ready, %.0f MB. The others are shown as the original.",
+                          L"%d von %d Videos fertig, %.0f MB. Die \u00fcbrigen laufen im Original."),
+             st.moviesDone, st.movies, double(st.bytes) / 1e6);
+  if (st.moviesDone > 0 && st.moviesDone == st.movies)
+    swprintf(text, 160, T(L"All %d movies ready, %.0f MB.", L"Alle %d Videos fertig, %.0f MB."), st.movies, double(st.bytes) / 1e6);
+  SetWindowTextW(hdMoviesStatus, text);
+}
 
-  launcherLog::write("Graphics workshop: generating the HD test movie");
-  hdMovies::Result result;
-  const std::wstring error = hdTexturesUi::run(window, gUiFont, S, T(L"Graphics workshop: HD movie", L"Grafik-Werkstatt: HD-Video"), true,
-    [&](hdTextures::Progress& p) { return hdMovies::generate(hdToolDir(), gGameDir, p, result); });
-  launcherLog::write("HD movie: %s, %d frames in %.0f s, %llu bytes", error.empty() ? "done" : launcherLog::utf8(error).c_str(),
-                     result.frames, result.seconds, result.bytes);
-  if (error == L"cancelled")
-    return false;
-  if (!error.empty())
+// Asks, then makes the missing HD movies with a progress window. true = started, and at least one is ready.
+bool generateHdMovies()
+{
+  const wchar_t* title = T(L"Graphics workshop", L"Grafik-Werkstatt");
+  hdMovies::Status st = hdMovies::status(gGameDir);
+  if (st.movies == 0)
   {
-    MessageBoxW(window, (T(L"The HD movie could not be made.\n\n", L"Das HD-Video konnte nicht erzeugt werden.\n\n") + error).c_str(),
-                T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONWARNING);
+    MessageBoxW(window, T(L"No movies found. Is the game installed?", L"Keine Videos gefunden. Ist das Spiel installiert?"), title, MB_OK | MB_ICONWARNING);
     return false;
   }
-  // The game plays its intro only once and remembers that here. Forget it, so that the new movie is shown.
-  RegDeleteKeyValueA(HKEY_CURRENT_USER, "Software\\WestwoodRedirect\\Emperor\\Options\\Game", "IntroPlayed");
+  const bool again = st.moviesDone == st.movies;
+  if (again)
+    st.moviesDone = st.framesDone = 0;
+  // Measured on an RX 7800 XT: 0.51 s and 12 KB per picture
+  const int left = st.frames - st.framesDone, hours = std::max(1, int(left * 0.51 / 3600 + 0.5));
+  const double gigabytes = std::max(0.1, left * 12.5e3 / 1e9);
+  ULARGE_INTEGER space{};
+  if (!again && GetDiskFreeSpaceExW(gGameDir.c_str(), &space, nullptr, nullptr) && double(space.QuadPart) < gigabytes * 1.5e9 + 1e9)
+  {
+    wchar_t text[256];
+    swprintf(text, 256, T(L"Not enough free disk space. About %.1f GB are needed.", L"Zu wenig freier Speicherplatz. N\u00f6tig sind etwa %.1f GB."), gigabytes * 1.5 + 1);
+    MessageBoxW(window, text, title, MB_OK | MB_ICONWARNING);
+    return false;
+  }
+  wchar_t question[900];
+  swprintf(question, 900,
+           T(L"%s%d of %d cutscenes will be upscaled with AI.\n\nOn a fast graphics card this takes about %d hours, on others longer. "
+             L"It needs about %.1f GB.\n\nYou can pause at any time and continue later, even after a restart. Finished movies are kept, "
+             L"only the current one starts over.\n\nStart now?",
+             L"%s%d von %d Zwischensequenzen werden mit KI hochgerechnet.\n\nAuf einer schnellen Grafikkarte dauert das etwa %d Stunden, auf anderen l\u00e4nger. "
+             L"Es braucht etwa %.1f GB Speicherplatz.\n\nDu kannst jederzeit unterbrechen und sp\u00e4ter weitermachen, auch nach einem Neustart. Fertige Videos "
+             L"bleiben erhalten, nur das gerade laufende beginnt von vorn.\n\nJetzt starten?"),
+           again ? T(L"All HD movies are ready. They will be deleted and made again.\n\n",
+                     L"Alle HD-Videos sind fertig. Sie werden gel\u00f6scht und neu erzeugt.\n\n") : L"",
+           st.movies - st.moviesDone, st.movies, hours, gigabytes);
+  if (MessageBoxW(window, question, title, MB_YESNO | (again ? MB_ICONWARNING | MB_DEFBUTTON2 : MB_ICONQUESTION)) != IDYES)
+    return false;
+  if (again)
+    hdMovies::removeAll(gGameDir);
 
-  // What all 74 movies of the game (74,922 frames) would need on this PC
-  const double factor = result.frames > 0 ? 74922.0 / result.frames : 0;
-  wchar_t text[512];
-  swprintf(text, 512,
-           T(L"Done! The HD movie is switched on and plays the next time the game starts.\n\n"
-             L"This movie: %.1f minutes, %.0f MB\nAll 74 movies would need about %.1f hours and %.1f GB.",
-             L"Fertig! Das HD-Video ist eingeschaltet und l\u00e4uft beim n\u00e4chsten Spielstart.\n\n"
-             L"Dieses Video: %.1f Minuten, %.0f MB\nAlle 74 Videos br\u00e4uchten etwa %.1f Stunden und %.1f GB."),
-           result.seconds / 60, double(result.bytes) / 1e6, result.seconds * factor / 3600, double(result.bytes) * factor / 1e9);
-  MessageBoxW(window, text, T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONINFORMATION);
+  launcherLog::write("Graphics workshop: generating HD movies, %d of %d ready", st.moviesDone, st.movies);
+  hdMovies::Result result;
+  const std::wstring error = hdTexturesUi::run(window, gUiFont, S, T(L"Graphics workshop: HD movies", L"Grafik-Werkstatt: HD-Videos"), true,
+    [&](hdTextures::Progress& p) { return hdMovies::generate(hdToolDir(), gGameDir, p, result); });
+  st = hdMovies::status(gGameDir);
+  launcherLog::write("HD movies: %s, %d made in %.0f s, %d failed, now %d of %d, %llu bytes",
+                     error.empty() ? "done" : launcherLog::utf8(error).c_str(), result.movies, result.seconds, result.failed,
+                     st.moviesDone, st.movies, st.bytes);
+  if (!result.errors.empty())
+    launcherLog::write("HD movies, errors:\n%s", result.errors.c_str());
+  // The game plays its intro only once and remembers that here. Forget it, so that the new movie is shown.
+  if (result.introMade)
+    RegDeleteKeyValueA(HKEY_CURRENT_USER, "Software\\WestwoodRedirect\\Emperor\\Options\\Game", "IntroPlayed");
+  refreshHdMovies(st);
+
+  if (error == L"cancelled")
+    return st.moviesDone > 0;
+  wchar_t text[400];
+  if (!error.empty())
+  {
+    swprintf(text, 400, T(L"The HD movies could not be finished. %d of %d are ready and are kept.\n\n", L"Die HD-Videos konnten nicht fertig erzeugt werden. %d von %d sind fertig und bleiben erhalten.\n\n"),
+             st.moviesDone, st.movies);
+    MessageBoxW(window, (text + error).c_str(), title, MB_OK | MB_ICONWARNING);
+    return st.moviesDone > 0;
+  }
+  swprintf(text, 400,
+           T(L"Done! %d of %d HD movies are ready and switched on.\n\nThis run: %.1f hours. All HD movies together: %.0f MB.",
+             L"Fertig! %d von %d HD-Videos sind bereit und eingeschaltet.\n\nDieser Durchgang: %.1f Stunden. Alle HD-Videos zusammen: %.0f MB."),
+           st.moviesDone, st.movies, result.seconds / 3600, double(st.bytes) / 1e6);
+  std::wstring message = text;
+  if (result.failed > 0)
+    message += T(L"\n\nSome movies failed and are shown as the original. \"Continue\" tries them again.",
+                 L"\n\nEinige Videos haben nicht geklappt und laufen im Original. \u201eFortsetzen\u201c versucht sie noch einmal.");
+  MessageBoxW(window, message.c_str(), title, MB_OK | MB_ICONINFORMATION);
   return true;
 }
 
@@ -644,8 +695,10 @@ void loadAndApplySettings()
     settings.hdTextures = false;
   SendMessageA(hdTexturesCheckbox, BM_SETCHECK, settings.hdTextures ? BST_CHECKED : BST_UNCHECKED, 0);
   refreshHdTexturesButton();
-  if (settings.hdMovies && !hdMovies::generated(gGameDir))
+  const hdMovies::Status movies = hdMovies::status(gGameDir);
+  if (settings.hdMovies && movies.moviesDone == 0)
     settings.hdMovies = false;
+  refreshHdMovies(movies);
   SendMessageA(hdMoviesCheckbox, BM_SETCHECK, settings.hdMovies ? BST_CHECKED : BST_UNCHECKED, 0);
 
   refreshDerivedState();
@@ -730,16 +783,18 @@ LRESULT onHdTexturesButtonClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM
 LRESULT onHdMoviesCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
   bool on = SendMessage(hdMoviesCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
-  if (on && !hdMovies::generated(gGameDir))
-    on = generateHdMovie();
+  if (on && hdMovies::status(gGameDir).moviesDone == 0)
+    on = generateHdMovies();
   setHdMoviesOn(on);
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
 
 LRESULT onHdMoviesButtonClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-  if (generateHdMovie())
+  if (generateHdMovies())
     setHdMoviesOn(true);
+  else if (settings.hdMovies && hdMovies::status(gGameDir).moviesDone == 0) // deleted to make them again, then paused
+    setHdMoviesOn(false);
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
 
@@ -1450,9 +1505,9 @@ int wmain(int argc, wchar_t* argv[])
       EnableWindow(hdTexturesCheckbox, FALSE);
       EnableWindow(hdTexturesButton, FALSE);
     }
-    // Prototype: one movie. The result decides whether the others follow.
-    hdMoviesCheckbox = check(T(L"HD movie (test: intro only)", L"HD-Video (Test: nur Startvideo)"), X, 492, 260);
-    hdMoviesButton = button(T(L"Generate\u2026", L"Erzeugen\u2026"), X2 + 110, 488, 150);
+    hdMoviesCheckbox = check(T(L"Use HD movies", L"HD-Videos verwenden"), X, 488, 260);
+    hdMoviesButton = button(T(L"Generate\u2026", L"Erzeugen\u2026"), X2 + 110, 484, 150);
+    hdMoviesStatus = muted(L"", descX, 512, descW, 18);
     if (!hdTextures::toolAvailable(hdToolDir()))
     {
       EnableWindow(hdMoviesCheckbox, FALSE);

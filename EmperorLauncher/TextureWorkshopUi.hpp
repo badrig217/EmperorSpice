@@ -21,7 +21,7 @@ namespace hdTexturesUi
     HWND window = nullptr, label = nullptr, bar = nullptr, cancelButton = nullptr;
     std::chrono::steady_clock::time_point started, upscaleStarted;
     int upscaleStartDone = -1;
-    bool movie = false; // HD movie (frames) instead of textures
+    bool movie = false; // HD movies instead of textures
     std::atomic<bool> finished{ false }; // written by the worker, read by the UI loop
   };
   inline State* gState = nullptr;
@@ -29,9 +29,9 @@ namespace hdTexturesUi
   inline std::wstring statusText(State& s)
   {
     const int stage = s.progress.stage, done = s.progress.done, total = s.progress.total;
+    if (s.movie && s.progress.cancel) return T(L"Pausing\u2026", L"Wird unterbrochen\u2026");
     if (s.progress.cancel) return T(L"Cancelling\u2026", L"Wird abgebrochen\u2026");
-    if (s.movie && (stage == hdTextures::StagePacking || stage == hdTextures::StageDone))
-      return T(L"Finishing the movie\u2026", L"Video wird fertiggestellt\u2026");
+    if (s.movie && stage == hdTextures::StageDone) return T(L"Tidying up\u2026", L"Wird aufger\u00e4umt\u2026");
     if (stage == hdTextures::StagePacking || stage == hdTextures::StageDone)
       return T(L"Packing the textures as a mod\u2026", L"Texturen werden als Mod eingebunden\u2026");
     if (stage != hdTextures::StageUpscaling || total == 0)
@@ -39,7 +39,7 @@ namespace hdTexturesUi
 
     wchar_t line[256];
     if (s.movie)
-      swprintf(line, 256, T(L"AI upscaling: %d of %d pictures", L"KI-Hochrechnung: %d von %d Bildern"), done, total);
+      swprintf(line, 256, T(L"Movie %d of %d (picture %d of %d)", L"Video %d von %d (Bild %d von %d)"), int(s.progress.item), int(s.progress.items), done, total);
     else
       swprintf(line, 256, T(L"AI upscaling: %d of %d textures", L"KI-Hochrechnung: %d von %d Texturen"), done, total);
     std::wstring text = line;
@@ -50,7 +50,10 @@ namespace hdTexturesUi
     {
       double secs = std::chrono::duration<double>(now - s.upscaleStarted).count();
       int remaining = int(secs / (done - s.upscaleStartDone) * (total - done) / 60.0 + 0.999);
-      swprintf(line, 256, T(L"\nabout %d min left", L"\nnoch etwa %d Min."), remaining < 1 ? 1 : remaining);
+      if (remaining >= 120)
+        swprintf(line, 256, T(L"\nabout %d hours left", L"\nnoch etwa %d Std."), (remaining + 30) / 60);
+      else
+        swprintf(line, 256, T(L"\nabout %d min left", L"\nnoch etwa %d Min."), remaining < 1 ? 1 : remaining);
       text += line;
     }
     return text;
@@ -119,7 +122,7 @@ namespace hdTexturesUi
                                   scale(16), scale(14), scale(388), scale(40), state.window, nullptr, nullptr, nullptr);
     state.bar = CreateWindowExW(0, PROGRESS_CLASSW, nullptr, WS_CHILD | WS_VISIBLE | PBS_SMOOTH, scale(16), scale(60), scale(388), scale(20),
                                 state.window, nullptr, nullptr, nullptr);
-    state.cancelButton = CreateWindowExW(0, WC_BUTTON, T(L"Cancel", L"Abbrechen"), WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+    state.cancelButton = CreateWindowExW(0, WC_BUTTON, movie ? T(L"Pause", L"Unterbrechen") : T(L"Cancel", L"Abbrechen"), WS_CHILD | WS_VISIBLE | WS_TABSTOP,
                                          scale(304), scale(104), scale(100), scale(28), state.window, nullptr, nullptr, nullptr);
     HWND hint = CreateWindowExW(0, WC_STATIC, T(L"You can keep using your PC.", L"Du kannst den PC nebenbei weiter benutzen."), WS_CHILD | WS_VISIBLE,
                                 scale(16), scale(110), scale(280), scale(20), state.window, nullptr, nullptr, nullptr);

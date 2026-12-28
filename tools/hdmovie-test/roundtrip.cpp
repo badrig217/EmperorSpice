@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstdio>
 
-static const int W = 1280, H = 960, N = 180, FPS = 15;
+static const int W = 1280, H = 960, N = 180;
 
 // Picture i: colour gradient, plus the frame number as 8 black/white blocks at the top.
 static uint32_t pixel(int i, int x, int y)
@@ -24,10 +24,11 @@ int wmain(int argc, wchar_t** argv)
   setvbuf(stdout, nullptr, _IONBF, 0);
   CoInitializeEx(nullptr, COINIT_MULTITHREADED);
   const std::wstring path = argc > 1 ? argv[1] : L"roundtrip.mp4";
-  if (argc < 3) // a second argument means: only read an existing file
+  const bool slow = argc > 2 && std::wstring(argv[2]) == L"fps1"; // the credits have one picture per second
+  if (argc < 3 || slow) // any other second argument means: only read an existing file
   {
     MovieEncoder enc;
-    std::string err = enc.open(path, W, H, FPS, 1, 3000000);
+    std::string err = enc.open(path, W, H, slow ? 1 : 15, 1, 3000000);
     std::vector<uint8_t> rgb(size_t(W) * H * 3);
     const DWORD t0 = GetTickCount();
     for (int i = 0; err.empty() && i < N; i++)

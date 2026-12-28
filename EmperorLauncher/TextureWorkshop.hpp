@@ -29,6 +29,7 @@ namespace hdTextures
     std::atomic<int> stage{ StageReading };
     std::atomic<int> done{ 0 };
     std::atomic<int> total{ 0 };
+    std::atomic<int> item{ 0 }, items{ 0 }; // HD movies: number of the current movie, and of all
     std::atomic<bool> cancel{ false };
   };
 
@@ -38,6 +39,7 @@ namespace hdTextures
   std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
                       const std::function<bool()>& poll, const wchar_t* model = L"realesrgan-x4plus", int scale = 4, int tile = 0);
   std::wstring widen(const std::string& s);
+  std::string narrow(const std::wstring& s);
 
   // toolDir contains realesrgan-ncnn-vulkan.exe and models\realesrgan-x4plus.{param,bin}.
   bool toolAvailable(const fs::path& toolDir);

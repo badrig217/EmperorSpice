@@ -44,7 +44,8 @@ jobs:
           cl /nologo /std:c++20 /EHsc /O2 blend.cpp || exit /b 1
           blend.exe || exit /b 1
           cl /nologo /std:c++20 /EHsc /O2 /DUNICODE /D_UNICODE roundtrip.cpp || exit /b 1
-          roundtrip.exe
+          roundtrip.exe || exit /b 1
+          roundtrip.exe credits.mp4 fps1
 
       - name: Upload package
         uses: actions/upload-artifact@v6

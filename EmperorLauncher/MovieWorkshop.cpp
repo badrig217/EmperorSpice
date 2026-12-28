@@ -20,33 +20,83 @@
 
 namespace hdMovies
 {
-  // Prototype: the first movie of the game (shown at every start). The last letter is the language.
-  static fs::path testMovie(const fs::path& gameDir)
+  // One movie of the game: a loose .BIK or a part of a MOVIES archive.
+  struct Movie
   {
-    std::error_code ec;
-    for (const auto& e : fs::directory_iterator(gameDir / L"DATA" / L"MOVIES", ec))
-    {
-      std::wstring n = e.path().filename().wstring();
-      for (wchar_t& c : n) c = wchar_t(towupper(c));
-      if (n.size() == 12 && n.compare(0, 7, L"I00_F00") == 0 && n.compare(8, 4, L".BIK") == 0) return e.path();
-    }
-    return {};
-  }
-
-  static bool readInfo(const fs::path& movie, hdMovieFile::Info& info)
-  {
-    std::ifstream f(movie, std::ios::binary);
-    char head[hdMovieFile::kHeaderBytes];
-    return f.read(head, sizeof(head)) && hdMovieFile::parse(reinterpret_cast<const uint8_t*>(head), info);
-  }
-
-  bool generated(const fs::path& gameDir)
-  {
-    std::error_code ec;
+    fs::path file;
+    uint32_t offset = 0;
     hdMovieFile::Info info;
-    const fs::path movie = testMovie(gameDir);
-    return !movie.empty() && readInfo(movie, info) && fs::exists(gameDir / L"hdmovies" / hdMovieFile::name(info), ec);
+    std::string name; // for the log
+    bool intro = false;
+    fs::path target(const fs::path& gameDir) const { return gameDir / L"hdmovies" / hdMovieFile::name(info); }
+  };
+
+  static void addMovie(std::vector<Movie>& list, std::ifstream& f, const fs::path& file, uint32_t offset, std::string name)
+  {
+    Movie m{ file, offset, {}, std::move(name) };
+    char head[hdMovieFile::kHeaderBytes];
+    f.clear();
+    f.seekg(offset);
+    if (!f.read(head, sizeof(head)) || !hdMovieFile::parse(reinterpret_cast<const uint8_t*>(head), m.info)) return;
+    if (int(m.info.width) * 2 != hdMovieFile::kWidth || int(m.info.height) * 2 != hdMovieFile::kHeight) return;
+    for (const Movie& o : list) // the same movie can be on several discs
+      if (o.info.size == m.info.size && o.info.frames == m.info.frames) return;
+    const size_t slash = m.name.find_last_of("\\/");
+    m.intro = _strnicmp(m.name.c_str() + (slash == std::string::npos ? 0 : slash + 1), "I00_F00", 7) == 0; // the last letter is the language
+    list.push_back(std::move(m));
   }
+
+  // All movies, the one shown at the first start first. Loose files: DATA\MOVIES and disks\EMPEROR2..4\MOVIES,
+  // archives: disks\EMPEROR2..4\MOVIES0001.RFD (stored uncompressed).
+  static std::vector<Movie> findMovies(const fs::path& gameDir)
+  {
+    std::vector<Movie> list;
+    std::error_code ec;
+    std::vector<fs::path> folders = { gameDir / L"DATA" }, discs;
+    for (const auto& e : fs::directory_iterator(gameDir.parent_path() / L"disks", ec)) discs.push_back(e.path());
+    std::sort(discs.begin(), discs.end());
+    folders.insert(folders.end(), discs.begin(), discs.end());
+    for (const fs::path& folder : folders)
+    {
+      std::vector<fs::path> loose;
+      for (const auto& e : fs::directory_iterator(folder / L"MOVIES", ec))
+        if (_wcsicmp(e.path().extension().c_str(), L".bik") == 0) loose.push_back(e.path());
+      std::sort(loose.begin(), loose.end());
+      for (const fs::path& p : loose)
+      {
+        std::ifstream f(p, std::ios::binary);
+        addMovie(list, f, p, 0, hdTextures::narrow(p.filename().wstring()));
+      }
+      for (int n : hdCore::archiveNumbers(folder, "MOVIES"))
+      {
+        const fs::path rfd = hdCore::archivePath(folder, "MOVIES", n, ".RFD");
+        std::ifstream f(rfd, std::ios::binary);
+        for (const hdCore::Entry& e : hdCore::readIndex(hdCore::archivePath(folder, "MOVIES", n, ".RFH"), rfd))
+          if (!(e.flags & 2)) addMovie(list, f, rfd, e.off, e.name);
+      }
+    }
+    std::stable_partition(list.begin(), list.end(), [](const Movie& m) { return m.intro; });
+    return list;
+  }
+
+  static Status statusOf(const std::vector<Movie>& movies, const fs::path& gameDir)
+  {
+    Status s;
+    for (const Movie& m : movies)
+    {
+      s.movies++;
+      s.frames += int(m.info.frames);
+      std::error_code ec;
+      const auto size = fs::file_size(m.target(gameDir), ec);
+      if (ec) continue;
+      s.moviesDone++;
+      s.framesDone += int(m.info.frames);
+      s.bytes += size;
+    }
+    return s;
+  }
+
+  Status status(const fs::path& gameDir) { return statusOf(findMovies(gameDir), gameDir); }
 
   // Second model, true to the picture (made by tools/hdmovie-model/convert_model.py)
   static const wchar_t kCareful[] = L"emperorspice-general-x2";
@@ -55,7 +105,7 @@ namespace hdMovies
   class BinkReader
   {
   public:
-    std::string open(const fs::path& gameDir, const fs::path& movie)
+    std::string open(const fs::path& gameDir, const Movie& movie)
     {
       dll_ = LoadLibraryW((gameDir / L"binkw32.dll").c_str());
       if (!dll_) return "binkw32.dll not loaded (error " + std::to_string(GetLastError()) + ")";
@@ -63,13 +113,12 @@ namespace hdMovies
       if (!get("_BinkOpen@8", open_) || !get("_BinkClose@4", close_) || !get("_BinkDoFrame@4", doFrame_) ||
           !get("_BinkNextFrame@4", next_) || !get("_BinkCopyToBuffer@28", copy_))
         return "unknown binkw32.dll";
-      // Bink wants an 8-bit path; the short name also covers folders with special characters.
-      wchar_t shortName[MAX_PATH];
-      const DWORD n = GetShortPathNameW(movie.c_str(), shortName, MAX_PATH);
-      char name[MAX_PATH * 2] = {};
-      WideCharToMultiByte(CP_ACP, 0, n > 0 && n < MAX_PATH ? shortName : movie.c_str(), -1, name, sizeof(name), nullptr, nullptr);
-      bink_ = open_(name, 0);
-      return bink_ ? "" : "Bink cannot open " + movie.filename().string();
+      // Like the game: a file handle instead of a name, at the start of the movie. Works for archives and any path.
+      file_ = CreateFileW(movie.file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+      if (file_ == INVALID_HANDLE_VALUE || SetFilePointer(file_, LONG(movie.offset), nullptr, FILE_BEGIN) == INVALID_SET_FILE_POINTER)
+        return "cannot read " + movie.name;
+      bink_ = open_(file_, 0x800000 /* BINKFILEHANDLE */);
+      return bink_ ? "" : "Bink cannot open " + movie.name;
     }
     // Next frame as XRGB
     void read(std::vector<uint32_t>& px, int w, int h)
@@ -82,14 +131,16 @@ namespace hdMovies
     ~BinkReader()
     {
       if (bink_) close_(bink_);
+      if (file_ != INVALID_HANDLE_VALUE) CloseHandle(file_);
       if (dll_) FreeLibrary(dll_);
     }
 
   private:
     HMODULE dll_ = nullptr;
+    HANDLE file_ = INVALID_HANDLE_VALUE;
     void* bink_ = nullptr;
     int count_ = 0;
-    void*(__stdcall* open_)(const char*, uint32_t) = nullptr;
+    void*(__stdcall* open_)(void*, uint32_t) = nullptr;
     void(__stdcall* close_)(void*) = nullptr;
     int(__stdcall* doFrame_)(void*) = nullptr;
     void(__stdcall* next_)(void*) = nullptr;
@@ -173,26 +224,21 @@ namespace hdMovies
     return "";
   }
 
-  static std::string make(const fs::path& toolDir, const fs::path& gameDir, hdTextures::Progress& progress, Result& result)
+  // Makes one movie. `before` = pictures of the movies already finished, for the progress bar.
+  static std::string make(const fs::path& toolDir, const fs::path& gameDir, const Movie& movie, int before, hdTextures::Progress& progress)
   {
-    const fs::path movie = testMovie(gameDir);
-    hdMovieFile::Info info;
-    if (movie.empty() || !readInfo(movie, info)) return "DATA\\MOVIES\\I00_F00?.BIK not found";
+    const hdMovieFile::Info& info = movie.info;
     const int w = int(info.width), h = int(info.height);
-    if (w * 2 != hdMovieFile::kWidth || h * 2 != hdMovieFile::kHeight) return "unexpected movie size";
-
     BinkReader bink;
     std::string err = bink.open(gameDir, movie);
     if (!err.empty()) return err;
 
     const fs::path dir = gameDir / L"hdmovies", work = dir / L"work", in = work / L"in", out = work / L"out", in2 = work / L"in2", out2 = work / L"out2";
-    const fs::path tmp = dir / L"unfinished.mp4", target = dir / hdMovieFile::name(info);
+    const fs::path tmp = dir / L"unfinished.mp4", target = movie.target(gameDir);
     std::error_code ec;
     fs::create_directories(dir, ec);
-    fs::remove(dir / L"realesrgan.log", ec);
+    fs::remove(dir / L"realesrgan.log", ec); // so it holds the movie that failed last, not 10 hours of output
     const int total = int(info.frames), kBatch = 60;
-    progress.total = total;
-    progress.stage = hdTextures::StageUpscaling;
     {
       MovieEncoder encoder; // closed before the file is renamed
       err = encoder.open(tmp.wstring(), hdMovieFile::kWidth, hdMovieFile::kHeight, info.fpsNum, info.fpsDen, 3000000);
@@ -222,7 +268,7 @@ namespace hdMovies
           int strong = 0, careful = 0;
           for (const auto& e : fs::directory_iterator(out, ec)) { (void)e; strong++; }
           for (const auto& e : fs::directory_iterator(out2, ec)) { (void)e; careful++; }
-          progress.done = std::min(total - 1, first + (3 * strong + careful) / 4); // about 3/4 of the time is the strong model
+          progress.done = before + std::min(total - 1, first + (3 * strong + careful) / 4); // about 3/4 of the time is the strong model
           return !progress.cancel.load();
         };
         err = hdTextures::runTool(toolDir, dir / L"realesrgan.log", in, out, poll);
@@ -249,16 +295,60 @@ namespace hdMovies
           for (int k = 0; k < n && err.empty(); k++) err = encoder.add(frames[size_t(k)].data());
           if (!err.empty()) return err;
         }
-        progress.done = last;
+        progress.done = before + last;
       }
-      progress.stage = hdTextures::StagePacking;
       err = encoder.finish();
       if (!err.empty()) return err;
     }
     if (!MoveFileExW(tmp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) return "cannot rename the finished movie";
-    result.frames = total;
-    result.bytes = fs::file_size(target, ec);
     return "";
+  }
+
+  static std::string makeAll(const fs::path& toolDir, const fs::path& gameDir, hdTextures::Progress& progress, Result& result)
+  {
+    const std::vector<Movie> movies = findMovies(gameDir);
+    if (movies.empty()) return "no movies found in DATA\\MOVIES and disks";
+    const Status start = statusOf(movies, gameDir);
+    progress.items = start.movies;
+    progress.item = start.moviesDone;
+    progress.total = start.frames;
+    progress.done = start.framesDone;
+    progress.stage = hdTextures::StageUpscaling;
+    int before = start.framesDone, failedInARow = 0;
+    for (const Movie& m : movies)
+    {
+      std::error_code ec;
+      if (fs::exists(m.target(gameDir), ec)) continue; // finished earlier: this is how it continues
+      progress.item++;
+      std::string err;
+      for (int attempt = 0; attempt < 2; attempt++) // once more: a graphics driver can restart in 10 hours
+      {
+        progress.done = before;
+        try { err = make(toolDir, gameDir, m, before, progress); }
+        catch (const std::exception& e) { err = std::string("unexpected error: ") + e.what(); }
+        if (err.empty() || progress.cancel) break;
+      }
+      if (progress.cancel && !err.empty()) return "cancelled";
+      before += int(m.info.frames);
+      progress.done = before;
+      if (err.empty())
+      {
+        failedInARow = 0;
+        result.movies++;
+        result.introMade |= m.intro;
+        continue;
+      }
+      result.failed++;
+      result.errors += m.name + ": " + err + "\n";
+      if (++failedInARow == 3 || movies.size() == 1) return err; // not the fault of one movie
+    }
+    return result.movies == 0 && result.failed > 0 ? result.errors : "";
+  }
+
+  void removeAll(const fs::path& gameDir)
+  {
+    std::error_code ec;
+    for (const Movie& m : findMovies(gameDir)) fs::remove(m.target(gameDir), ec);
   }
 
   std::wstring generate(const fs::path& toolDir, const fs::path& gameDir, hdTextures::Progress& progress, Result& result)
@@ -270,8 +360,10 @@ namespace hdMovies
     const ULONGLONG t0 = GetTickCount64();
     const HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     std::string err;
-    try { err = make(toolDir, gameDir, progress, result); }
+    SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED); // takes hours: the PC must not fall asleep
+    try { err = makeAll(toolDir, gameDir, progress, result); }
     catch (const std::exception& e) { err = std::string("unexpected error: ") + e.what(); }
+    SetThreadExecutionState(ES_CONTINUOUS);
     if (SUCCEEDED(co)) CoUninitialize();
     fs::remove_all(gameDir / L"hdmovies" / L"work", ec);
     fs::remove(gameDir / L"hdmovies" / L"unfinished.mp4", ec);

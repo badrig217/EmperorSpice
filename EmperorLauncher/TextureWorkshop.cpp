@@ -34,6 +34,15 @@ namespace hdTextures
     return w;
   }
 
+  std::string narrow(const std::wstring& w)
+  {
+    if (w.empty()) return "";
+    const int n = WideCharToMultiByte(CP_ACP, 0, w.c_str(), int(w.size()), nullptr, 0, nullptr, nullptr);
+    std::string s(size_t(n), '\0');
+    WideCharToMultiByte(CP_ACP, 0, w.c_str(), int(w.size()), s.data(), n, nullptr, nullptr);
+    return s;
+  }
+
   // Runs Real-ESRGAN on a folder, without a console window. Output goes to realesrgan.log next to the work folder.
   std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
                              const std::function<bool()>& poll, const wchar_t* model, int scale, int tile)
