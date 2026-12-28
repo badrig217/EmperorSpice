@@ -1210,7 +1210,7 @@ f fcn.CUnitObject_Update @ 0x55fe10
 f fcn.unit_5610c0 @ 0x5610c0
 f fcn.unit_561120 @ 0x561120
 f fcn.unit_561130 @ 0x561130
-f fcn.unit_5612c0 @ 0x5612c0
+f fcn.CUnitObject_AskBlockersAside @ 0x5612c0
 f fcn.unit_561610 @ 0x561610
 f fcn.unit_561780 @ 0x561780
 f fcn.Base.vf_2a0_561790 @ 0x561790

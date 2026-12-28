@@ -1211,7 +1211,7 @@
 0x005610c0	func	unit_5610c0	module	Dune3\Model\unit.cpp	
 0x00561120	func	unit_561120	module	Dune3\Model\unit.cpp	
 0x00561130	func	unit_561130	module	Dune3\Model\unit.cpp	
-0x005612c0	func	unit_5612c0	module	Dune3\Model\unit.cpp	
+0x005612c0	func	CUnitObject_AskBlockersAside	manual	Dune3\Model\unit.cpp	(vec3*, unit) units on the next tile, reading not verified
 0x00561610	func	unit_561610	module	Dune3\Model\unit.cpp	
 0x00561780	func	unit_561780	module	Dune3\Model\unit.cpp	
 0x00561790	func	Base::vf_2a0_561790	vtable	Dune3\Model\unit.cpp	shared by 30 vtables, slot 0x2a0
@@ -1263,7 +1263,7 @@
 0x00565220	func	CUnitObject::vf_c_565220	vtable	Dune3\Model\unit.cpp	shared by 3 vtables, slot 0xc
 0x00565250	func	CUnitObject::vf_10_565250	vtable	Dune3\Model\unit.cpp	shared by 3 vtables, slot 0x10
 0x00565280	func	unit_565280	module	Dune3\Model\unit.cpp	
-0x00565300	func	CUnitObject_WaitBlocked	manual		sets flags [unit+0x1ec], waits 17-51 ticks
+0x00565300	func	CUnitObject_WaitBlocked	manual		phase in low nibble of [unit+0x1ec], waits 17-51 ticks
 0x00566000	func	unitADF::ctor_566000	vtable		stores vtbl 0x5d6330
 0x00566020	func	CUnitObject::vf_0_566020	vtable		shared by 2 vtables, slot 0x0
 0x00566040	func	unitEITS::ctor_566040	vtable		stores vtbl 0x5d65d8
