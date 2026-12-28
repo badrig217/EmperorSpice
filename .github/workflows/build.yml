@@ -42,3 +42,36 @@ jobs:
             dist/EmperorSpice-vci.zip
             dist/EmperorSpice-vci.zip.sha256
           if-no-files-found: error
+
+  # Vorübergehend, vor dem Mergen entfernen: Testbuild zusammen mit PR 20 (HD-Video). Führt PR 20 nur auf dem
+  # Build-Rechner dazu, nichts wird gemergt oder gepusht. PR 19 (automatisches Speichern) steckt schon im Branch.
+  joint-test:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Add PR 20 (this build only)
+        shell: bash
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          git merge --no-commit --no-ff 1de497a || true
+          conflicts=$(git diff --name-only --diff-filter=U | grep -v -e '^docs/' -e '^\.github/' || true)
+          if [ -n "$conflicts" ]; then echo "::error::unexpected conflicts: $conflicts"; exit 1; fi
+          test -f EmperorHooks/AutoSave.cpp && test -f EmperorHooks/HdMovie.cpp && test -f EmperorHooks/PathTuning.cpp
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Build and package (Release/x86)
+        shell: pwsh
+        run: .\package.ps1 -Version test-wegfindung -PlatformToolset v143
+
+      - name: Upload package
+        uses: actions/upload-artifact@v6
+        with:
+          name: EmperorSpice-Test-Wegfindung
+          path: dist/EmperorSpice-vtest-wegfindung.zip
+          if-no-files-found: error

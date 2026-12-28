@@ -344,6 +344,11 @@ HWND moneyCheatCheckbox = nullptr;
 HWND groupMoveCheckbox = nullptr;
 HWND pathTuningCheckbox = nullptr;
 HWND radarCalmCheckbox = nullptr;
+HWND autoSaveCheckbox = nullptr;
+HWND autoSaveCombo = nullptr;
+
+// Automatic saves: minutes between two saves
+const int autoSaveSteps[] = { 3, 5, 10, 15, 20, 30 };
 HWND mpSettingsLabel = nullptr;
 HWND largeFontCheckbox = nullptr;
 HWND modsCheckbox = nullptr;
@@ -585,6 +590,15 @@ void loadAndApplySettings()
   SendMessageA(groupMoveCheckbox, BM_SETCHECK, settings.groupMove ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(pathTuningCheckbox, BM_SETCHECK, settings.pathTuning ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(radarCalmCheckbox, BM_SETCHECK, settings.radarCalm ? BST_CHECKED : BST_UNCHECKED, 0);
+  SendMessageA(autoSaveCheckbox, BM_SETCHECK, settings.autoSave ? BST_CHECKED : BST_UNCHECKED, 0);
+  EnableWindow(autoSaveCombo, settings.autoSave);
+  {
+    int step = 0;
+    for (int i = 0; i < int(std::size(autoSaveSteps)); i++)
+      if (autoSaveSteps[i] <= settings.autoSaveMinutes)
+        step = i;
+    SendMessageA(autoSaveCombo, CB_SETCURSEL, step, 0);
+  }
   SendMessageA(largeFontCheckbox, BM_SETCHECK, settings.largeFont ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(modsCheckbox, BM_SETCHECK, settings.mods ? BST_CHECKED : BST_UNCHECKED, 0);
   // Without generated textures the box can't be on (e.g. after a reinstall of the game).
@@ -699,6 +713,25 @@ LRESULT onRadarCalmCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARA
 {
   settings.radarCalm = SendMessage(radarCalmCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
   settings.writeSettings();
+  return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
+}
+
+LRESULT onAutoSaveCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  settings.autoSave = SendMessage(autoSaveCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
+  EnableWindow(autoSaveCombo, settings.autoSave);
+  settings.writeSettings();
+  return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
+}
+
+LRESULT onAutoSaveMinutesChanged(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  int index = int(SendMessageA(autoSaveCombo, CB_GETCURSEL, 0, 0));
+  if (index >= 0 && index < int(std::size(autoSaveSteps)))
+  {
+    settings.autoSaveMinutes = autoSaveSteps[index];
+    settings.writeSettings();
+  }
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
 
@@ -964,6 +997,8 @@ LRESULT handleCommand(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == groupMoveCheckbox) return onGroupMoveCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == pathTuningCheckbox) return onPathTuningCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == radarCalmCheckbox) return onRadarCalmCheckboxClicked(hwnd, message, wParam, lParam);
+  if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == autoSaveCheckbox) return onAutoSaveCheckboxClicked(hwnd, message, wParam, lParam);
+  if (message == WM_COMMAND && HIWORD(wParam) == CBN_SELCHANGE && reinterpret_cast<HWND>(lParam) == autoSaveCombo) return onAutoSaveMinutesChanged(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == largeFontCheckbox) return onLargeFontCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == shortcutButton) return OnShortcutClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == hdTexturesCheckbox) return onHdTexturesCheckboxClicked(hwnd, message, wParam, lParam);
@@ -1414,24 +1449,31 @@ int wmain(int argc, wchar_t* argv[])
   {
     title(T(L"Mods & extras", L"Mods & Extras"));
     heading(L"Mods", 144);
-    modsCheckbox = check(T(L"Load mods from the \"mods\" folder", L"Mods aus dem Ordner \u201emods\u201c laden"), X, 174, 420);
+    modsCheckbox = check(T(L"Load mods from the \"mods\" folder", L"Mods aus dem Ordner \u201emods\u201c laden"), X, 174, 440);
     muted(T(L"In multiplayer all players need the same mods.", L"Im Mehrspieler brauchen alle dieselben Mods."), descX, 198, descW, 20);
-    modsFolderButton = button(T(L"Open mods folder", L"Mod-Ordner \u00f6ffnen"), descX, 224, 200);
-    heading(L"Extras", 278);
+    modsFolderButton = button(T(L"Open mods folder", L"Mod-Ordner \u00f6ffnen"), X + 460, 172, 200);
+    heading(L"Extras", 230);
     // Greyed out when the launcher was built without the bundled fonts folder (developer builds).
-    largeFontCheckbox = check(T(L"Large in-game messages and hints (2x)", L"Gro\u00dfe Meldungen und Hinweise im Spiel (2x)"), X, 308, 460);
+    largeFontCheckbox = check(T(L"Large in-game messages and hints (2x)", L"Gro\u00dfe Meldungen und Hinweise im Spiel (2x)"), X, 260, 460);
     if (!fontPack::available(std::filesystem::path(getFolderThisExeIsIn()) / L"fonts"))
       EnableWindow(largeFontCheckbox, FALSE);
-    moneyCheatCheckbox = check(T(L"Money cheat in single player", L"Geld-Cheat im Einzelspieler"), X, 336, 460);
+    moneyCheatCheckbox = check(T(L"Money cheat in single player", L"Geld-Cheat im Einzelspieler"), X, 288, 460);
     muted(T(L"Ctrl+Shift+M gives +25,000 credits. Never active in multiplayer.",
-            L"Strg+Umschalt+M gibt +25.000 Credits. Im Mehrspieler nie aktiv."), descX, 360, descW, 20);
+            L"Strg+Umschalt+M gibt +25.000 Credits. Im Mehrspieler nie aktiv."), descX, 312, descW, 20);
     groupMoveCheckbox = check(T(L"Groups drive in formation and arrive together",
-                                L"Gruppen fahren in Formation und kommen gemeinsam an"), X, 386, 560);
+                                L"Gruppen fahren in Formation und kommen gemeinsam an"), X, 338, 560);
     muted(T(L"Hold J: every unit on its own. Ctrl+Shift+F switches it on and off in the game.",
-            L"J gedr\u00fcckt halten: jede Einheit f\u00fcr sich. Strg+Umschalt+F schaltet im Spiel um."), descX, 410, descW, 20);
-    pathTuningCheckbox = check(T(L"Less waiting and jamming (test)", L"Weniger Warten und Blockieren (Test)"), X, 436, 560);
-    muted(T(L"In multiplayer all players need the same setting.", L"Im Mehrspieler brauchen alle dieselbe Einstellung."), descX, 460, descW, 20);
-    radarCalmCheckbox = check(T(L"Calmer radar (no fog flicker at cliffs)", L"Ruhigeres Radar (kein Nebel-Flackern an Klippen)"), X, 486, 560);
+            L"J gedr\u00fcckt halten: jede Einheit f\u00fcr sich. Strg+Umschalt+F schaltet im Spiel um."), descX, 362, descW, 20);
+    pathTuningCheckbox = check(T(L"Less waiting and jamming (test)", L"Weniger Warten und Blockieren (Test)"), X, 388, 560);
+    muted(T(L"In multiplayer all players need the same setting.", L"Im Mehrspieler brauchen alle dieselbe Einstellung."), descX, 412, descW, 20);
+    radarCalmCheckbox = check(T(L"Calmer radar (no fog flicker at cliffs)", L"Ruhigeres Radar (kein Nebel-Flackern an Klippen)"), X, 438, 560);
+    autoSaveCheckbox = check(T(L"Save automatically in single player, every", L"Im Einzelspieler automatisch speichern, alle"), X, 468, 290);
+    autoSaveCombo = combo(X + 296, 465, 130, 220);
+    for (int minutes : autoSaveSteps)
+      SendMessageW(autoSaveCombo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((std::to_wstring(minutes) + T(L" minutes", L" Minuten")).c_str()));
+    muted(T(L"Named after house, map and time. The newest 3 per map are kept. Your own saves are never deleted.",
+            L"Benannt nach Haus, Karte und Uhrzeit. Es bleiben die 3 neuesten je Karte. Eigene St\u00e4nde werden nie gel\u00f6scht."),
+          descX, 492, descW, 20);
   }
 
   // --- Fixes (workarounds for driver and mouse problems) ----------------------------------------
