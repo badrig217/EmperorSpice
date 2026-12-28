@@ -210,10 +210,10 @@ Log vom Projektinhaber (Karte #M30 Da'Ja Sada, ~150 eigene Einheiten): 82 Meldun
 - **Erster Start:** Auflösung = größte 16:9-Auflösung, die auf den Hauptmonitor passt (statt 1280×720), ab 1440p dazu große Meldungen.
 - Nicht gemacht: Spielordner direkt an den Patch übergeben (ohne Spieldateien nicht testbar), Neu-Erzeugen der HD-Texturen erst in einen Ausweichordner, Einzel-Instanz-Sperre, Originalbyte-Prüfung für Geld-Cheat/LargeFont.
 
-### Automatisches Speichern (gebaut 24.12., im Spiel noch nicht getestet)
+### Automatisches Speichern (gebaut 24.12., von Patrick am 27.12. im Spiel getestet: klappt)
 - Launcher: „Mods & Extras“ → „Im Einzelspieler automatisch speichern, alle … Minuten“ (3/5/10/15/20/30). Registry `AutoSave` (aus), `AutoSaveMinutes` (5). Code: `EmperorHooks/AutoSave.cpp`, Namen in `AutoSaveName.hpp`.
 - Nutzt die Speicherfunktion des Spiels, direkt nach einem Spielschritt. Gezählt wird nur gespielte Zeit (Menü = Pause); ein neues Gefecht oder ein geladener Stand beginnt von vorn. Nie im Mehrspieler und nicht, wenn das Gefecht gerade endet.
-- **Namen:** `Auto <Haus> <Karte> <Tag Monat Uhrzeit>`, z. B. „Auto Atreides Tuono-Becken 24 Dez 21h05“. Kartenname in der Sprache des Spiels; Sondermissionen (Heighliner, Heimatverteidigung …) haben eigene Namen. Keine Umlaute, keine Punkte (das Spiel schneidet Namen am ersten Punkt ab).
+- **Namen:** `<Haus> <Karte> <Tag-Monat> <Uhrzeit>`, z. B. „Atreides Aprit Chard 27-12 12h15“ (Patrick, 27.12.: ohne „Auto“, Datum kürzer). Passt der Name nicht ins Namensfeld, wird das Haus abgekürzt (Atr/Ord/Hark), danach die Karte gekürzt. Kartenname in der Sprache des Spiels; Sondermissionen (Heighliner, Heimatverteidigung …) haben eigene Namen. Keine Umlaute, keine Punkte (das Spiel schneidet Namen am ersten Punkt ab).
 - **Aufräumen:** Es bleiben die 3 neuesten je Haus und Karte, insgesamt höchstens 12. Welche Dateien von uns sind, steht mit Größe und Zeit in `saves\EmperorSpice_autosaves.txt`; hat der Spieler einen dieser Stände selbst überschrieben, wird er nicht mehr gelöscht.
 - Geprüft: Simulation unter Wine mit der echten Game.exe im Speicher (echte Datei- und Kartennamen-Funktionen, nachgebildet waren Spielschritt, Texttabelle und Spielstand-Inhalt) und Launcher-Seite.
 - **Test im Spiel:** Haken an, 3 Minuten, Debug-Log an. Kampagne und Gefecht spielen, einen Stand laden, Mission beenden. Im Log: Zeilen „AutoSave: saved … (KB, ms)“. Achten auf: Ruckler, Ton beim Speichern, Speichern mitten in einer Skript-Szene.

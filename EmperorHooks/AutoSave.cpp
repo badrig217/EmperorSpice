@@ -87,7 +87,8 @@ namespace
       char battle[128] = {}, file[256] = {};
       if (sscanf(line, "%llu|%llu|%127[^|]|%255[^|\r\n]", &e.size, &e.time, battle, file) != 4)
         continue;
-      e.battle = battle, e.file = file;
+      e.battle = strncmp(battle, "Auto ", 5) == 0 ? battle + 5 : battle; // first test build wrote "Auto ..."
+      e.file = file;
       if (e.file.find_first_of("\\/:") == std::string::npos) // only ever files in the saves folder
         list.push_back(e);
     }
@@ -140,7 +141,9 @@ namespace
   }
 
   // --- saving ---------------------------------------------------------------------------------------
-  std::string currentBattle()
+  struct Battle { int house; std::string map; };
+
+  Battle currentBattle()
   {
     void* setup = global<void*>(0x007d75d4);
     void* sides = global<void*>(0x00817c00);
@@ -149,7 +152,7 @@ namespace
     char* sideObj = sides && side >= 0 && side < 16 ? static_cast<char*>(reinterpret_cast<void*(__thiscall*)(void*, int)>(0x00597bb0)(sides, side)) : nullptr;
     int house = sideObj ? *reinterpret_cast<int*>(sideObj + 4) : -1;
     const wchar_t* display = map ? reinterpret_cast<const wchar_t*(__cdecl*)(const char*)>(0x00574ca0)(map) : nullptr;
-    return autoSaveName::battleName(house, autoSaveName::mapLabel(map ? map : "", display, gGerman));
+    return { house, autoSaveName::mapLabel(map ? map : "", display, gGerman) };
   }
 
   void save(void* battle)
@@ -167,10 +170,11 @@ namespace
     CreateDirectoryA(dir.c_str(), nullptr);
 
     Entry added;
-    added.battle = currentBattle();
+    const Battle current = currentBattle();
+    added.battle = autoSaveName::battleName(current.house, current.map);
     SYSTEMTIME t;
     GetLocalTime(&t);
-    const std::string name = added.battle + " " + autoSaveName::timeText(t.wDay, t.wMonth, t.wHour, t.wMinute, gGerman);
+    const std::string name = autoSaveName::fileName(current.house, current.map, autoSaveName::timeText(t.wDay, t.wMonth, t.wHour, t.wMinute));
     added.file = name + ".igs";
     for (int n = 2; GetFileAttributesA((dir + added.file).c_str()) != INVALID_FILE_ATTRIBUTES; n++) // never overwrite
       added.file = name + " " + std::to_string(n) + ".igs";

@@ -3,14 +3,14 @@
 #include <cstring>
 #include <string>
 
-// File names of the automatic saves, e.g. "Auto Atreides Tuono-Becken 24 Dez 21h05". Pure text logic, no game
+// File names of the automatic saves, e.g. "Atreides Aprit Chard 27-12 12h15". Pure text logic, no game
 // access, so it can be tested on its own.
 //
 // Rules: ASCII only (the game's fonts and the ANSI file functions), none of \ / : * ? " < > | and NO DOT:
 // the game cuts the name in its load list at the FIRST dot and then would not find the file.
 namespace autoSaveName
 {
-  const size_t kMaxMapLength = 24; // keeps the whole name short enough for the load list
+  const size_t kMaxMapLength = 24; // fileName() cuts further to what fits the menu
 
   // One character of a game text -> ASCII ("" = leave out).
   inline const char* ascii(wchar_t c, char (&buf)[2])
@@ -114,19 +114,49 @@ namespace autoSaveName
     return house == 0 ? "Atreides" : house == 1 ? "Ordos" : house == 2 ? "Harkonnen" : "";
   }
 
-  // Same for all saves of one battle; the time is added behind it.
+  // Same for all saves of one battle. Only for our own list (which saves belong together), never shortened.
   inline std::string battleName(int house, const std::string& mapLabelText)
   {
     std::string h = houseName(house);
-    return "Auto " + (h.empty() ? "" : h + " ") + mapLabelText;
+    return (h.empty() ? "" : h + " ") + mapLabelText;
   }
 
-  inline std::string timeText(int day, int month, int hour, int minute, bool german)
+  // Day-month and time: "27-12 12h15".
+  inline std::string timeText(int day, int month, int hour, int minute)
   {
-    static const char* const en[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    static const char* const de[] = { "Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez" };
     char buf[32];
-    snprintf(buf, sizeof(buf), "%02d %s %02dh%02d", day, (german ? de : en)[(month + 11) % 12], hour, minute);
+    snprintf(buf, sizeof(buf), "%02d-%02d %02dh%02d", day, month, hour, minute);
     return buf;
+  }
+
+  // Width of a text in the save menu, in pixels at 2560x1440 (the game scales font and field together).
+  // Glyph widths from DejaVu Sans, scaled to a screenshot of the menu; the game's space is wider.
+  const int kFieldWidth = 740; // the name field (728 px); textWidth() measures about 2 % too wide
+  inline int textWidth(const std::string& text)
+  {
+    static const int upper[] = { 27, 27, 27, 30, 25, 23, 30, 29, 12, 12, 26, 22, 34, 29, 31, 24, 31, 27, 25, 24, 29, 27, 39, 27, 24, 27 };
+    static const int lower[] = { 24, 25, 22, 25, 24, 14, 25, 25, 11, 11, 23, 11, 38, 25, 24, 25, 25, 16, 20, 15, 25, 23, 32, 23, 23, 21 };
+    int width = 0;
+    for (char c : text)
+      width += c >= 'A' && c <= 'Z' ? upper[c - 'A'] : c >= 'a' && c <= 'z' ? lower[c - 'a'] : c == ' ' ? 31 : c == '-' ? 14 : 25;
+    return width;
+  }
+
+  // The file name without ".igs", made to fit the name field: "Atreides Aprit Chard 27-12 12h15".
+  // Too wide: short house name ("Hark Tuono-Becken 27-12 12h15"), then the map name is cut as well.
+  inline std::string fileName(int house, const std::string& mapLabelText, const std::string& time)
+  {
+    std::string name = battleName(house, mapLabelText) + " " + time;
+    if (textWidth(name) <= kFieldWidth)
+      return name;
+    const std::string h = house == 0 ? "Atr " : house == 1 ? "Ord " : house == 2 ? "Hark " : "";
+    std::string map = mapLabelText;
+    while (map.size() > 1 && textWidth(h + map + " " + time) > kFieldWidth)
+    {
+      map.pop_back();
+      while (map.size() > 1 && (map.back() == ' ' || map.back() == '-'))
+        map.pop_back();
+    }
+    return h + map + " " + time;
   }
 }
