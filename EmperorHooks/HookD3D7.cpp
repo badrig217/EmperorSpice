@@ -55,7 +55,7 @@ HRESULT STDMETHODCALLTYPE My_IDirect3DDevice7_EndScene(IDirect3DDevice7* This)
 
   smoothScrollUpdateFrame(); // refresh the frame-time scroll multiplier (no-op unless smooth scroll is on)
   moneyCheatUpdateFrame();   // Ctrl+Shift+M money cheat (no-op unless enabled in the launcher)
-  groupMoveUpdateFrame();    // Ctrl+Shift+F group movement on/off, reset after a mission
+  groupMoveUpdateFrame();    // info text after J (formation on/off), reset after a mission
   perfLogFrame();            // stutter log (part of the debug log)
   debugLogFrame();           // hang watchdog heartbeat, crash handler refresh
 

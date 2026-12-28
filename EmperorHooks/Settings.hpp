@@ -66,7 +66,7 @@ public:
   bool moneyCheat = false;
 
   // The player's group orders use the game's own formation (common speed, arrive together).
-  // Ctrl+Shift+F switches it on/off in the game. Each player's own choice in multiplayer.
+  // J switches it on/off in the game. Each player's own choice in multiplayer.
   bool groupMove = true;
 
   // Blocked units wait less and the path search avoids blocked group members. Changes the simulation:

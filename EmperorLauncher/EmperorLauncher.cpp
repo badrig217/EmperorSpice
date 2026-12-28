@@ -1462,8 +1462,8 @@ int wmain(int argc, wchar_t* argv[])
             L"Strg+Umschalt+M gibt +25.000 Credits. Im Mehrspieler nie aktiv."), descX, 312, descW, 20);
     groupMoveCheckbox = check(T(L"Groups drive in formation and arrive together",
                                 L"Gruppen fahren in Formation und kommen gemeinsam an"), X, 338, 560);
-    muted(T(L"Hold J: every unit on its own. Ctrl+Shift+F switches it on and off in the game.",
-            L"J gedr\u00fcckt halten: jede Einheit f\u00fcr sich. Strg+Umschalt+F schaltet im Spiel um."), descX, 362, descW, 20);
+    muted(T(L"J switches it on and off in the game. This box sets how the game starts.",
+            L"J schaltet im Spiel an und aus. Der Haken legt fest, womit das Spiel startet."), descX, 362, descW, 20);
     pathTuningCheckbox = check(T(L"Less waiting and jamming (test)", L"Weniger Warten und Blockieren (Test)"), X, 388, 560);
     muted(T(L"In multiplayer all players need the same setting.", L"Im Mehrspieler brauchen alle dieselbe Einstellung."), descX, 412, descW, 20);
     radarCalmCheckbox = check(T(L"Calmer radar (no fog flicker at cliffs)", L"Ruhigeres Radar (kein Nebel-Flackern an Klippen)"), X, 438, 560);

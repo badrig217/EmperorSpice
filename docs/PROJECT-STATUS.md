@@ -25,10 +25,10 @@ Gearbeitet wird ab jetzt in **Claude Code, eine Sitzung pro Thema**. Diese Datei
 **PR #14** (Branch `stau-melder`, CI grün, konfliktfrei mit main, **nicht gemergt**) enthält alles vom 15.11.: Stau-Melder, Gruppenbewegung, Info-Texte im Spiel, Radar-Beruhigung, Multiplayer-Übersicht im Launcher, Sync-Check und Befehlsprotokoll im Debug-Log, Code-Review-Fixes, Symbol-Landkarte, CI auf Node 24. PR #12 (Grafik-Werkstatt) und #13 (Launcher-Umbau) sind gemergt. Letztes Release: v1.1.
 
 **Tests des Projektinhabers (stehen alle aus):**
-1. **Gruppenbewegung:** Haken in „Mods & Extras“ an (oder Debug-Log an), Spielstand mit vielen Einheiten laden, Gruppe losschicken; neu laden, Strg+Umschalt+F (Info-Text „Gruppenbewegung: AN/AUS“), nochmal. `emperor.txt` schicken: Zeilen „Gruppe #…“ (Ankunftszeiten, Streuung), „Befehl Tick …“ (bestätigt Befehlstyp 0 für den Fahrbefehl per Linksklick), „Spieltakt … Ticks/s“ (prüft die Schwellen, angenommen ~15/s).
+1. **Gruppen in Formation:** Stand und Bedienung siehe „Neu gebaut (28.12.)“ weiter unten. `emperor.txt` schicken: Zeilen „Gruppe #…“ (Ankunftszeiten, Streuung).
 2. **Stau-Melder** (Debug-Log): Zeilen „Stau: …“, „Stau-Lage“. Bekannte Lücke: Kriechen/Pendeln im Pulk wird nicht erkannt (Verbesserung „kommt dem Ziel kaum näher“ besprochen, nicht gebaut).
 3. **Radar-Beruhigung:** an derselben Klippe mit und ohne Haken „Ruhigeres Radar“ vergleichen. Optional Bestätigung der Ursache: `FogRegrowRate` per Mod hochsetzen.
-4. **Info-Texte:** Strg+Umschalt+L (Marke), Strg+Umschalt+M (Geld-Cheat), Strg+Umschalt+F.
+4. **Info-Texte:** Strg+Umschalt+L (Marke), Strg+Umschalt+M (Geld-Cheat), J (Formation an/aus).
 5. **Launcher:** neue Haken (Gruppenbewegung, Ruhigeres Radar), Mehrspieler-Reiter „Muss bei allen Spielern gleich sein“ (Layout nur übersetzt, nicht angesehen), HD-Texturen neu erzeugen (Rezept v6, Farben), Hell/Dunkel.
 6. **Multiplayer mit zwei Rechnern:** beide Debug-Log an, gleiche Einstellungen, Gruppen losschicken; beide `emperor.txt` vergleichen („Sync Tick …“ muss gleich sein). Auch: deutsche gegen englische Game.exe.
 
@@ -183,7 +183,7 @@ Ziel ist später ein einfaches Matchmaking (Spieler finden sich über eine Webse
 **Spieltest 27.12.: wirkungslos im Einzelspieler.** Befehle laufen dort nicht über die Warteschlange, deshalb hat die alte `GroupMove.cpp` keinen einzigen Befehl erkannt. Das Spiel hat aber eine eigene Formation mit gleichem Tempo (Taste J halten und Ziel anklicken). Test des Projektinhabers am 28.12.: Die Einheiten bleiben zusammen und kommen gemeinsam an.
 
 **Neu gebaut (28.12., im Spiel noch nicht getestet), ersetzt alles oben unter „Gebaut (15.11.)“:**
-- `GroupMove.cpp`: Jeder normale Gruppenbefehl nutzt die eingebaute Formation. Ausnahmen: Klick in die eigene Gruppe (sammeln, wie im Original) und sehr verstreute Gruppen (gleiches Tempo, Plätze am Ziel). J halten = jede Einheit für sich. Strg+Umschalt+F schaltet um, auch im Mehrspieler. Die Wahl steckt im Befehl, deshalb muss die Einstellung **nicht** bei allen gleich sein. Standard: an. Das Debug-Log misst weiter (`Befehl Tick`, `Gruppe #n`).
+- `GroupMove.cpp`: Jeder normale Gruppenbefehl nutzt die eingebaute Formation. Ausnahmen: Klick in die eigene Gruppe (sammeln, wie im Original) und sehr verstreute Gruppen (gleiches Tempo, Plätze am Ziel). Einmal **J** drücken schaltet um, mit Meldung im Spiel („Formation: AN/AUS“, Wunsch des Projektinhabers), auch im Mehrspieler; der Haken im Launcher ist der Startzustand. Strg+Umschalt+F gibt es nicht mehr. Die Wahl steckt im Befehl, deshalb muss die Einstellung **nicht** bei allen gleich sein. Standard: an. Das Debug-Log misst weiter (`Befehl Tick`, `Gruppe #n`).
 - `PathTuning.cpp` („Weniger Warten und Blockieren“, Registry `PathTuning`, Standard: an): Blockierte Einheiten warten 8–23 statt 17–51 Ticks. Die Wegsuche weicht blockierten Einheiten der eigenen Gruppe aus. Ändert das Spielgeschehen, muss im Mehrspieler bei allen gleich sein (steht in der Übersicht).
 - Geprüft: Simulation unter Wine mit der echten Game.exe (gepatchter Code für Befehlstyp, Wartezeit und Wegkosten ausgeführt, an und aus), Launcher-Seiten angesehen.
 

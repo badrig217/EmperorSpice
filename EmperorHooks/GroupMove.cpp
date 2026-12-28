@@ -22,6 +22,9 @@
 // Game.exe 1.09 (see docs/reverse-engineering.md, "Built-in formation move and group layout"):
 //   0x4ba2a0  battle screen, building the local player's move order (ebp = screen): order type 2 when the
 //             formation key (J) is held, 6 with Shift/Ctrl, else 0. Replaced by a call to chooseType.
+//   0x4bd254  key handler of the battle screen, action 37 "Formation" (J, or what the player set in the
+//             game's options): stores bl = pressed/released in [screen+0x198]. Replaced: a press switches
+//             the formation on or off. The game calls it only when the key is meant for the battle.
 //             screen: +0x34 64 selected unit ids, +0x184 player side, +0x1b0 target (vec3).
 //   order types: 0 = move, 1 = move at common speed, 2 = common speed + every unit keeps its place.
 //   0x4c3900  command executor (cdecl, packet): +8 type, +0xc side, +0x14/+0x1c target x/z, +0x30 unit
@@ -38,6 +41,8 @@ namespace
   const uintptr_t kChooseVa = 0x004ba2a0;
   const uint8_t kChooseOrig[] = { 0x84, 0xC0, 0x74, 0x0A, 0xC7, 0x44, 0x24, 0x24, 0x02, 0x00, 0x00, 0x00, 0xEB, 0x12, 0xA0, 0x04,
                                   0x1D, 0x82, 0x00, 0x24, 0x03, 0xF6, 0xD8, 0x1B, 0xC0, 0x83, 0xE0, 0x06, 0x89, 0x44, 0x24, 0x24 };
+  const uintptr_t kKeyVa = 0x004bd254;
+  const uint8_t kKeyOrig[] = { 0x88, 0x9E, 0x98, 0x01, 0x00, 0x00 }; // mov [esi+198h],bl
   const uintptr_t kExecVa = 0x004c3900;
   const uint8_t kExecOrig[] = { 0x55, 0x8B, 0xEC, 0x6A, 0xFF, 0x68, 0xB0, 0x83, 0x5C, 0x00 };
   const uintptr_t kMoveStepVa = 0x00562f00;
@@ -62,8 +67,9 @@ namespace
 
   bool gInstalled = false;
   bool gMeasure = false;
-  bool gOn = false; // launcher setting, Ctrl+Shift+F
-  bool gKeyWasDown = false;
+  bool gOn = false; // launcher setting, then the formation key
+  bool gKeyIsDown = false;
+  bool gShowState = false; // the key was pressed: show the new state with the next frame
   bool gWasInMission = false;
 
   using gameState::gameFrame;
@@ -118,17 +124,23 @@ namespace
   bool gPending = false;
   int gPendingType = 0;
 
-  int __cdecl chooseType(uint8_t* screen, int formationKey)
+  int __cdecl chooseType(uint8_t* screen)
   {
-    int type;
     bool modifier = (*reinterpret_cast<volatile uint8_t*>(0x00821d04) & 3) != 0;
-    if (!gOn)
-      type = formationKey ? kMoveFormation : modifier ? kMoveModifier : kMove; // like the original
-    else
-      type = formationKey ? kMove : modifier ? kMoveModifier : groupType(reinterpret_cast<uintptr_t>(screen));
+    int type = modifier ? kMoveModifier : gOn ? groupType(reinterpret_cast<uintptr_t>(screen)) : kMove;
     gPending = true;
     gPendingType = type;
     return type;
+  }
+
+  void __fastcall onFormationKey(int pressed)
+  {
+    if (pressed && !gKeyIsDown) // not again for the key repeat while it is held
+    {
+      gOn = !gOn;
+      gShowState = true;
+    }
+    gKeyIsDown = pressed != 0;
   }
 
   // --- Measurement (debug log only) ------------------------------------------------------------------
@@ -327,29 +339,50 @@ namespace
     return ret;
   }
 
-  // al = formation key held, ebp = screen, order type goes to [esp+24h]; continues at 0x4ba2c0
+  bool write(uintptr_t va, const uint8_t* bytes, size_t n)
+  {
+    void* p = reinterpret_cast<void*>(va);
+    DWORD old = 0;
+    if (!VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old))
+      return false;
+    memcpy(p, bytes, n);
+    VirtualProtect(p, n, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, n);
+    return true;
+  }
+
+  // ebp = screen, order type goes to [esp+24h]; continues at 0x4ba2c0
   bool patchChooser()
   {
     uint8_t code[sizeof(kChooseOrig)];
     memset(code, 0x90, sizeof(code));
-    const uint8_t head[] = { 0x0F, 0xB6, 0xC0,         // movzx eax,al
-                             0x50,                     // push eax
-                             0x55,                     // push ebp
+    const uint8_t head[] = { 0x55,                     // push ebp
                              0xE8, 0, 0, 0, 0,         // call chooseType
-                             0x83, 0xC4, 0x08,         // add esp,8
+                             0x83, 0xC4, 0x04,         // add esp,4
                              0x89, 0x44, 0x24, 0x24,   // mov [esp+24h],eax
-                             0xEB, 0x0D };             // jmp 4BA2C0h
+                             0xEB, 0x11 };             // jmp 4BA2C0h
     memcpy(code, head, sizeof(head));
-    int32_t rel = int32_t(reinterpret_cast<uintptr_t>(&chooseType) - (kChooseVa + 10));
-    memcpy(code + 6, &rel, 4);
-    void* site = reinterpret_cast<void*>(kChooseVa);
-    DWORD old = 0;
-    if (!VirtualProtect(site, sizeof(code), PAGE_EXECUTE_READWRITE, &old))
+    int32_t rel = int32_t(reinterpret_cast<uintptr_t>(&chooseType) - (kChooseVa + 6));
+    memcpy(code + 2, &rel, 4);
+    return write(kChooseVa, code, sizeof(code));
+  }
+
+  // bl = pressed
+  bool patchKey()
+  {
+    uint8_t* stub = static_cast<uint8_t*>(VirtualAlloc(nullptr, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (!stub)
       return false;
-    memcpy(site, code, sizeof(code));
-    VirtualProtect(site, sizeof(code), old, &old);
-    FlushInstructionCache(GetCurrentProcess(), site, sizeof(code));
-    return true;
+    const uint8_t code[] = { 0x0F, 0xB6, 0xCB,   // movzx ecx,bl
+                             0xE9, 0, 0, 0, 0 }; // jmp onFormationKey
+    memcpy(stub, code, sizeof(code));
+    int32_t rel = int32_t(reinterpret_cast<uintptr_t>(&onFormationKey) - (reinterpret_cast<uintptr_t>(stub) + 8));
+    memcpy(stub + 4, &rel, 4);
+    FlushInstructionCache(GetCurrentProcess(), stub, sizeof(code));
+    uint8_t call[sizeof(kKeyOrig)] = { 0xE8, 0, 0, 0, 0, 0x90 };
+    rel = int32_t(reinterpret_cast<uintptr_t>(stub) - (kKeyVa + 5));
+    memcpy(call + 1, &rel, 4);
+    return write(kKeyVa, call, sizeof(call));
   }
 
   bool hookMeasurement()
@@ -364,25 +397,17 @@ namespace
     DetourAttach(&(PVOID&)realMoveStep, reinterpret_cast<PVOID>(myMoveStep));
     return DetourTransactionCommit() == NO_ERROR;
   }
-
-  bool keyDown()
-  {
-    HWND fg = GetForegroundWindow();
-    DWORD pid = 0;
-    if (fg) GetWindowThreadProcessId(fg, &pid);
-    return pid == GetCurrentProcessId() && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_SHIFT) & 0x8000) &&
-           (GetAsyncKeyState('F') & 0x8000);
-  }
 }
 
 void initGroupMove(bool enabled, bool debugLog)
 {
-  if (memcmp(reinterpret_cast<const void*>(kChooseVa), kChooseOrig, sizeof(kChooseOrig)) != 0)
+  if (memcmp(reinterpret_cast<const void*>(kChooseVa), kChooseOrig, sizeof(kChooseOrig)) != 0 ||
+      memcmp(reinterpret_cast<const void*>(kKeyVa), kKeyOrig, sizeof(kKeyOrig)) != 0)
   {
     Log("GroupMove: unexpected code in Game.exe, not hooking\n");
     return;
   }
-  if (!patchChooser())
+  if (!patchKey() || !patchChooser())
   {
     Log("GroupMove: hook FAILED\n");
     return;
@@ -390,7 +415,7 @@ void initGroupMove(bool enabled, bool debugLog)
   gInstalled = true;
   gOn = enabled;
   gMeasure = debugLog && hookMeasurement();
-  Log("GroupMove: %s (Ctrl+Shift+F schaltet im Spiel um; Messung %s)\n", gOn ? "an" : "aus", gMeasure ? "an" : "aus");
+  Log("GroupMove: %s (Taste J schaltet im Spiel um; Messung %s)\n", gOn ? "an" : "aus", gMeasure ? "an" : "aus");
 }
 
 void groupMoveUpdateFrame()
@@ -402,14 +427,12 @@ void groupMoveUpdateFrame()
     finishAll("Mission beendet");
   gWasInMission = mission;
 
-  bool down = keyDown();
-  if (down && !gKeyWasDown && mission)
+  if (!mission)
+    gKeyIsDown = false;
+  if (gShowState && mission)
   {
-    gOn = !gOn;
     bool de = gameMessageGerman();
-    showGameMessage(gOn ? (de ? "Gruppen in Formation: AN" : "Groups in formation: ON")
-                        : (de ? "Gruppen in Formation: AUS" : "Groups in formation: OFF"));
-    Log("GroupMove: %s\n", gOn ? "an" : "aus");
+    showGameMessage(gOn ? (de ? "Formation: AN" : "Formation: ON") : (de ? "Formation: AUS" : "Formation: OFF"));
   }
-  gKeyWasDown = down;
+  gShowState = false;
 }
