@@ -133,7 +133,9 @@ game textures. No game data is shipped; the result stays on the player's PC.
 The full license texts are in hdtools\LICENSES.txt.
 
 a) Real-ESRGAN by Xintao Wang - https://github.com/xinntao/Real-ESRGAN
-   Model realesrgan-x4plus. BSD 3-Clause License, Copyright (c) 2021, Xintao Wang.
+   Models realesrgan-x4plus, and realesr-general-x4v3 mixed with its wdn version and
+   converted to ncnn (hdtools\models\emperorspice-general-x2, for the HD movies).
+   BSD 3-Clause License, Copyright (c) 2021, Xintao Wang.
 
 b) Real-ESRGAN-ncnn-vulkan - https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan
    realesrgan-ncnn-vulkan.exe. MIT License, Copyright (c) 2021 Xintao Wang,

@@ -9,9 +9,12 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <functional>
+#include <thread>
 #include <vector>
 #include "MovieWorkshop.hpp"
 #include "HdWorkshopCore.hpp" // PNG
+#include "MovieBlend.hpp"
 #include "MovieEncoder.hpp"
 #include "../EmperorHooks/HdMovieFile.hpp"
 
@@ -44,6 +47,9 @@ namespace hdMovies
     const fs::path movie = testMovie(gameDir);
     return !movie.empty() && readInfo(movie, info) && fs::exists(gameDir / L"hdmovies" / hdMovieFile::name(info), ec);
   }
+
+  // Second model, true to the picture (made by tools/hdmovie-model/convert_model.py)
+  static const wchar_t kCareful[] = L"emperorspice-general-x2";
 
   // The game's own binkw32.dll decodes the movie, without sound.
   class BinkReader
@@ -89,6 +95,14 @@ namespace hdMovies
     void(__stdcall* next_)(void*) = nullptr;
     int(__stdcall* copy_)(void*, void*, int, uint32_t, uint32_t, uint32_t, uint32_t) = nullptr;
   };
+
+  static hdImage::Img toImg(const std::vector<uint32_t>& px, int w, int h)
+  {
+    hdImage::Img im(w, h, 3);
+    for (size_t i = 0; i < px.size(); i++)
+      for (int k = 0; k < 3; k++) im.d[i * 3 + size_t(k)] = float((px[i] >> (16 - 8 * k)) & 255);
+    return im;
+  }
 
   // Half size with a Lanczos-3 filter (12 taps for exactly 2:1)
   static hdImage::Img halve(const std::vector<uint32_t>& px, int w, int h)
@@ -143,6 +157,22 @@ namespace hdMovies
     return out;
   }
 
+  // work(0) ... work(count - 1) at the same time, one thread each; returns the first error
+  static std::string together(int count, const std::function<std::string(int)>& work)
+  {
+    std::vector<std::string> errors(static_cast<size_t>(count));
+    std::vector<std::thread> threads;
+    for (int i = 0; i < count; i++)
+      threads.emplace_back([&, i] {
+        try { errors[size_t(i)] = work(i); }
+        catch (const std::exception& e) { errors[size_t(i)] = std::string("unexpected error: ") + e.what(); }
+      });
+    for (std::thread& t : threads) t.join();
+    for (const std::string& e : errors)
+      if (!e.empty()) return e;
+    return "";
+  }
+
   static std::string make(const fs::path& toolDir, const fs::path& gameDir, hdTextures::Progress& progress, Result& result)
   {
     const fs::path movie = testMovie(gameDir);
@@ -155,7 +185,7 @@ namespace hdMovies
     std::string err = bink.open(gameDir, movie);
     if (!err.empty()) return err;
 
-    const fs::path dir = gameDir / L"hdmovies", work = dir / L"work", in = work / L"in", out = work / L"out";
+    const fs::path dir = gameDir / L"hdmovies", work = dir / L"work", in = work / L"in", out = work / L"out", in2 = work / L"in2", out2 = work / L"out2";
     const fs::path tmp = dir / L"unfinished.mp4", target = dir / hdMovieFile::name(info);
     std::error_code ec;
     fs::create_directories(dir, ec);
@@ -167,34 +197,56 @@ namespace hdMovies
       MovieEncoder encoder; // closed before the file is renamed
       err = encoder.open(tmp.wstring(), hdMovieFile::kWidth, hdMovieFile::kHeight, info.fpsNum, info.fpsDen, 3000000);
       if (!err.empty()) return err;
-      std::vector<uint32_t> px;
+      const int cores = std::clamp(int(std::thread::hardware_concurrency()), 1, 4); // 32-bit launcher: keep memory low
+      std::vector<std::vector<uint32_t>> px(static_cast<size_t>(cores));
+      std::vector<std::vector<uint8_t>> frames(static_cast<size_t>(cores));
       auto name = [](int i) { char t[16]; snprintf(t, sizeof(t), "%06d.png", i); return std::string(t); };
       for (int first = 0; first < total; first += kBatch)
       {
         if (progress.cancel) return "cancelled";
         fs::remove_all(work, ec);
-        fs::create_directories(in, ec);
-        fs::create_directories(out, ec);
+        for (const fs::path& d : { in, out, in2, out2 }) fs::create_directories(d, ec);
         const int last = std::min(total, first + kBatch);
-        for (int i = first; i < last; i++)
+        for (int i = first; i < last; i += cores)
         {
-          bink.read(px, w, h);
-          if (!hdCore::writePng(in / name(i), halve(px, w, h))) return "cannot write to " + in.string();
+          const int n = std::min(cores, last - i);
+          for (int k = 0; k < n; k++) bink.read(px[size_t(k)], w, h);
+          err = together(n, [&](int k) -> std::string {
+            const std::vector<uint32_t>& p = px[size_t(k)];
+            const bool ok = hdCore::writePng(in / name(i + k), halve(p, w, h)) && hdCore::writePng(in2 / name(i + k), toImg(p, w, h));
+            return ok ? "" : "cannot write to " + work.string();
+          });
+          if (!err.empty()) return err;
         }
-        err = hdTextures::runTool(toolDir, dir / L"realesrgan.log", in, out, [&] {
-          int n = 0;
-          for (const auto& e : fs::directory_iterator(out, ec)) { (void)e; n++; }
-          progress.done = std::min(total - 1, first + n);
+        auto poll = [&] {
+          int strong = 0, careful = 0;
+          for (const auto& e : fs::directory_iterator(out, ec)) { (void)e; strong++; }
+          for (const auto& e : fs::directory_iterator(out2, ec)) { (void)e; careful++; }
+          progress.done = std::min(total - 1, first + (3 * strong + careful) / 4); // about 3/4 of the time is the strong model
           return !progress.cancel.load();
-        });
+        };
+        err = hdTextures::runTool(toolDir, dir / L"realesrgan.log", in, out, poll);
+        // In one piece (tile = width): this model is small, and pieces could leave seams.
+        if (err.empty() && !progress.cancel) err = hdTextures::runTool(toolDir, dir / L"realesrgan.log", in2, out2, poll, kCareful, 2, w);
         if (progress.cancel) return "cancelled";
         if (!err.empty()) return err;
-        for (int i = first; i < last; i++)
+        for (int i = first; i < last; i += cores)
         {
-          hdCore::Img big;
-          if (!hdCore::readPng(out / name(i), big) || big.w != hdMovieFile::kWidth || big.h != hdMovieFile::kHeight)
-            return "Real-ESRGAN produced no result for frame " + std::to_string(i);
-          err = encoder.add(sharpen(big, 0.35f).data());
+          if (progress.cancel) return "cancelled";
+          const int n = std::min(cores, last - i);
+          err = together(n, [&](int k) -> std::string {
+            std::vector<uint8_t> careful;
+            for (const bool second : { false, true })
+            {
+              hdCore::Img big;
+              if (!hdCore::readPng((second ? out2 : out) / name(i + k), big) || big.w != hdMovieFile::kWidth || big.h != hdMovieFile::kHeight)
+                return "Real-ESRGAN produced no result for frame " + std::to_string(i + k);
+              (second ? careful : frames[size_t(k)]) = sharpen(big, 0.35f);
+            }
+            movieBlend::join(frames[size_t(k)], careful, hdMovieFile::kWidth, hdMovieFile::kHeight);
+            return "";
+          });
+          for (int k = 0; k < n && err.empty(); k++) err = encoder.add(frames[size_t(k)].data());
           if (!err.empty()) return err;
         }
         progress.done = last;
@@ -211,14 +263,16 @@ namespace hdMovies
 
   std::wstring generate(const fs::path& toolDir, const fs::path& gameDir, hdTextures::Progress& progress, Result& result)
   {
-    if (!hdTextures::toolAvailable(toolDir)) return L"Real-ESRGAN not found in " + toolDir.wstring();
+    std::error_code ec;
+    const fs::path careful = toolDir / L"models" / kCareful;
+    if (!hdTextures::toolAvailable(toolDir) || !fs::exists(careful.wstring() + L".param", ec) || !fs::exists(careful.wstring() + L".bin", ec))
+      return L"Real-ESRGAN not found in " + toolDir.wstring();
     const ULONGLONG t0 = GetTickCount64();
     const HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     std::string err;
     try { err = make(toolDir, gameDir, progress, result); }
     catch (const std::exception& e) { err = std::string("unexpected error: ") + e.what(); }
     if (SUCCEEDED(co)) CoUninitialize();
-    std::error_code ec;
     fs::remove_all(gameDir / L"hdmovies" / L"work", ec);
     fs::remove(gameDir / L"hdmovies" / L"unfinished.mp4", ec);
     result.seconds = double(GetTickCount64() - t0) / 1000;

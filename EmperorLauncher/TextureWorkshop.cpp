@@ -36,10 +36,10 @@ namespace hdTextures
 
   // Runs Real-ESRGAN on a folder, without a console window. Output goes to realesrgan.log next to the work folder.
   std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
-                             const std::function<bool()>& poll)
+                             const std::function<bool()>& poll, const wchar_t* model, int scale, int tile)
   {
     std::wstring cmd = L"\"" + (toolDir / kExe).wstring() + L"\" -i \"" + in.wstring() + L"\" -o \"" + out.wstring() +
-                       L"\" -n realesrgan-x4plus -s 4 -f png -m \"" + (toolDir / L"models").wstring() + L"\"";
+                       L"\" -n " + model + L" -s " + std::to_wstring(scale) + L" -t " + std::to_wstring(tile) + L" -f png -m \"" + (toolDir / L"models").wstring() + L"\"";
     SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
     HANDLE log = CreateFileW(logFile.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, nullptr);

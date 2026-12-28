@@ -32,10 +32,11 @@ namespace hdTextures
     std::atomic<bool> cancel{ false };
   };
 
-  // Upscales every picture in `in` 4x into `out` (Real-ESRGAN x4plus). Calls poll() twice a second; false = stop.
+  // Upscales every picture in `in` into `out` (Real-ESRGAN x4plus, 4x). Calls poll() twice a second; false = stop.
+  // tile = largest piece worked on at once, 0 = the program decides.
   // Returns "" or an error text. Also used by MovieWorkshop.cpp.
   std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
-                      const std::function<bool()>& poll);
+                      const std::function<bool()>& poll, const wchar_t* model = L"realesrgan-x4plus", int scale = 4, int tile = 0);
   std::wstring widen(const std::string& s);
 
   // toolDir contains realesrgan-ncnn-vulkan.exe and models\realesrgan-x4plus.{param,bin}.
