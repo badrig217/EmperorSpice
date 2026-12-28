@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           git config user.name ci && git config user.email ci@localhost
-          git merge --no-commit --no-ff 8217d06 || true
+          git merge --no-commit --no-ff b247272 || true
           conflicts=$(git diff --name-only --diff-filter=U)
           if [ -n "$conflicts" ] && [ "$conflicts" != "docs/reverse-engineering.md" ]; then echo "::error::unexpected conflicts: $conflicts"; exit 1; fi
           test -f EmperorHooks/AutoSave.cpp && test -f EmperorHooks/HdMovie.cpp
