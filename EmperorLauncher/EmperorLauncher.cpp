@@ -544,13 +544,16 @@ bool generateHdMovie()
                 T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONWARNING);
     return false;
   }
+  // The game plays its intro only once and remembers that here. Forget it, so that the new movie is shown.
+  RegDeleteKeyValueA(HKEY_CURRENT_USER, "Software\\WestwoodRedirect\\Emperor\\Options\\Game", "IntroPlayed");
+
   // What all 74 movies of the game (74,922 frames) would need on this PC
   const double factor = result.frames > 0 ? 74922.0 / result.frames : 0;
   wchar_t text[512];
   swprintf(text, 512,
-           T(L"Done! The HD movie is switched on and plays when the game starts.\n\n"
+           T(L"Done! The HD movie is switched on and plays the next time the game starts.\n\n"
              L"This movie: %.1f minutes, %.0f MB\nAll 74 movies would need about %.1f hours and %.1f GB.",
-             L"Fertig! Das HD-Video ist eingeschaltet und l\u00e4uft beim Spielstart.\n\n"
+             L"Fertig! Das HD-Video ist eingeschaltet und l\u00e4uft beim n\u00e4chsten Spielstart.\n\n"
              L"Dieses Video: %.1f Minuten, %.0f MB\nAlle 74 Videos br\u00e4uchten etwa %.1f Stunden und %.1f GB."),
            result.seconds / 60, double(result.bytes) / 1e6, result.seconds * factor / 3600, double(result.bytes) * factor / 1e9);
   MessageBoxW(window, text, T(L"Graphics workshop", L"Grafik-Werkstatt"), MB_OK | MB_ICONINFORMATION);

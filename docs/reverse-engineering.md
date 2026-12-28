@@ -128,6 +128,7 @@ Generated names for ~1,200 functions, the classes, the developers' source files 
 
 ## Movies (Bink), findings for HD videos
 Read from the code of Game.exe 1.09, not yet tried in the game.
+- The intro (`IntroPrologue`) plays only once: `0x4d5bf1` skips it if the option `IntroPlayed` is set, then sets it. Stored in the registry under `Options\Game` (redirected to `HKCU\Software\WestwoodRedirect\Emperor`), not in `data`. The launcher deletes the value after making the HD movie.
 - Data: 74 `.BIK` files, all 640x480 and 15 fps (credits: 1 fps), 74,922 frames, about 86 minutes, 1.26 GB. Loose in `data/DATA/MOVIES` (9) and uncompressed in `disks/EMPEROR2..4/MOVIES0001.RFD` (65, RFH flags 0).
 - Full-screen player: open `0x4aed80`, per frame `0x4af150`, close `0x4af0f0`. Object: `+0` HBINK, `+4` file, `+8` movie surface, `+0xc` subtitles, `+0x18` frame counter, `+0x1c` frames to play, `+0x28` Bink surface type.
 - `BinkOpen` gets a file handle (flag `0x800000`), not a name. Its return address is `0x4aee67`; the movie name is in `edi` there.
