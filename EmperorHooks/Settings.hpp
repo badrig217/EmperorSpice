@@ -68,12 +68,21 @@ public:
   // Single-player money cheat (Ctrl+Shift+M = +25,000 credits). Off by default, never active in multiplayer.
   bool moneyCheat = false;
 
-  // Group movement (single player, player's own orders): keep the formation and arrive together.
-  // Ctrl+Shift+F switches it on/off in the game. Off by default while we test.
-  bool groupMove = false;
+  // The player's group orders use the game's own formation (common speed, arrive together).
+  // J switches it on/off in the game. Each player's own choice in multiplayer.
+  bool groupMove = true;
+
+  // Blocked units wait less and the path search avoids blocked group members. Changes the simulation:
+  // must be the same for all players in multiplayer.
+  bool pathTuning = true;
 
   // Calmer radar: fog at the edge of sight (cliffs) does not flicker. Display only. On by default.
   bool radarCalm = true;
+
+  // Automatic saves in single player battles, every autoSaveMinutes of played time (EmperorHooks/AutoSave.cpp).
+  // Off by default while we test.
+  bool autoSave = false;
+  int autoSaveMinutes = 5;
 
   // Debug log: data\emperor.txt with everything we record - game messages, system profile, crash report,
   // hang watchdog, memory, stutters (PerfLog), texture loads until the first mission - plus emperor_launcher.txt.
@@ -185,9 +194,24 @@ public:
     if (groupMoveTemp)
       groupMove = *groupMoveTemp == "1";
 
+    std::optional<std::string> pathTuningTemp = regReadString(key, "PathTuning");
+    if (pathTuningTemp)
+      pathTuning = *pathTuningTemp == "1";
+
     std::optional<std::string> radarCalmTemp = regReadString(key, "RadarCalm");
     if (radarCalmTemp)
       radarCalm = *radarCalmTemp == "1";
+
+    std::optional<std::string> autoSaveTemp = regReadString(key, "AutoSave");
+    if (autoSaveTemp)
+      autoSave = *autoSaveTemp == "1";
+
+    std::optional<std::string> autoSaveMinutesTemp = regReadString(key, "AutoSaveMinutes");
+    if (autoSaveMinutesTemp)
+    {
+      try { autoSaveMinutes = std::stoi(*autoSaveMinutesTemp); }
+      catch (...) {}
+    }
 
     std::optional<std::string> themeTemp = regReadString(key, "LauncherTheme");
     if (themeTemp)
@@ -242,7 +266,10 @@ public:
     regWriteString(key, "GraphicsStyle", std::to_string(graphicsStyle));
     regWriteString(key, "MoneyCheat", moneyCheat ? "1" : "0");
     regWriteString(key, "GroupMove", groupMove ? "1" : "0");
+    regWriteString(key, "PathTuning", pathTuning ? "1" : "0");
     regWriteString(key, "RadarCalm", radarCalm ? "1" : "0");
+    regWriteString(key, "AutoSave", autoSave ? "1" : "0");
+    regWriteString(key, "AutoSaveMinutes", std::to_string(autoSaveMinutes));
     regWriteString(key, "CameraZoom", std::to_string(cameraZoom));
     regWriteString(key, "LargeFont", largeFont ? "1" : "0");
     regWriteString(key, "Mods", mods ? "1" : "0");

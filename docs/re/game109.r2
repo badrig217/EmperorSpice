@@ -11,6 +11,8 @@ f fcn.Base.vf_1c_4028f0 @ 0x4028f0
 f fcn.ResourceLibrary_ReadIndexes @ 0x402f90
 f fcn.ResourceLibrary_Load @ 0x403490
 f fcn.ResourceLibrary_OpenData @ 0x403b70
+f fcn.ResourceManager_CloseFile @ 0x404030
+f fcn.ResourceManager_OpenFile @ 0x405aa0
 f fcn.Base.vf_44_4060a0 @ 0x4060a0
 f fcn.Base.vf_48_4060b0 @ 0x4060b0
 f fcn.RenderDecal.Unknown @ 0x40b910
@@ -377,6 +379,8 @@ f fcn.CArtIni.AddItemXafConstruction @ 0x46f800
 f fcn.AskViz.GetTurretData @ 0x46ff40
 f fcn.AskViz.GetFiringData @ 0x46ffc0
 f fcn.AskViz.GetWeaponData @ 0x470050
+f fcn.PathFinder_StepCost @ 0x470710
+f fcn.PathFinder_AStar @ 0x470dd0
 f fcn.Reason @ 0x471da0
 f fcn.Base.vf_14_47ab30 @ 0x47ab30
 f fcn.GetChannel @ 0x47ad70
@@ -406,9 +410,11 @@ f fcn.CBaseWrapper.ProcessChangeUpdate @ 0x47d0d0
 f fcn.Base.vf_1c_47d100 @ 0x47d100
 f fcn.Host @ 0x47e1b0
 f fcn.CBaseWrapper @ 0x47e3f0
+f fcn.BattleManager_Tick @ 0x47e940
 f fcn.AddStartingUnitsToWorld @ 0x47ec20
 f fcn.GetSecondHumanSide @ 0x47f170
 f fcn.StoreSideBuildings @ 0x480200
+f fcn.BattleManager_Save @ 0x480bc0
 f fcn.AddSkirmishGameStartingUnits @ 0x4818a0
 f fcn.Base.vf_4_482500 @ 0x482500
 f fcn.Base.vf_1c_4825c0 @ 0x4825c0
@@ -566,6 +572,11 @@ f fcn.explosion.vf_c @ 0x4aa9c0
 f fcn.explosion.vf_10 @ 0x4aa9d0
 f fcn.Font_Load @ 0x4ab330
 f fcn.MoveGroups_CreateFromOrder @ 0x4abcc0
+f fcn.MoveGroups_Update @ 0x4ac010
+f fcn.MoveGroups_GetSpeed @ 0x4ac0b0
+f fcn.MoveGroups_ReportSpeed @ 0x4ac130
+f fcn.MoveGroups_IsTileTaken @ 0x4ac180
+f fcn.MoveGroups_Layout @ 0x4ac2a0
 f fcn.MoveGroups_FindPath @ 0x4ad040
 f fcn.TriggerSound @ 0x4b1980
 f fcn.TriggerWeapon @ 0x4b1a70
@@ -1203,7 +1214,7 @@ f fcn.CUnitObject_Update @ 0x55fe10
 f fcn.unit_5610c0 @ 0x5610c0
 f fcn.unit_561120 @ 0x561120
 f fcn.unit_561130 @ 0x561130
-f fcn.unit_5612c0 @ 0x5612c0
+f fcn.CUnitObject_AskBlockersAside @ 0x5612c0
 f fcn.unit_561610 @ 0x561610
 f fcn.unit_561780 @ 0x561780
 f fcn.Base.vf_2a0_561790 @ 0x561790
@@ -1227,7 +1238,7 @@ f fcn.unit_562730 @ 0x562730
 f fcn.unit_5628c0 @ 0x5628c0
 f fcn.unit_562bd0 @ 0x562bd0
 f fcn.unit_562c10 @ 0x562c10
-f fcn.unit_562c30 @ 0x562c30
+f fcn.CUnitObject_FindFreeDestination @ 0x562c30
 f fcn.CUnitObject_MoveStep @ 0x562f00
 f fcn.Base.vf_274_563af0 @ 0x563af0
 f fcn.Base.vf_278_563c50 @ 0x563c50
@@ -1408,6 +1419,7 @@ f fcn.unitWormRider.vf_4 @ 0x5729a0
 f fcn.CUnitObject.vf_c8_572a50 @ 0x572a50
 f fcn.unitWormRider.vf_29c @ 0x572a60
 f fcn.Base.vf_d4_572fa0 @ 0x572fa0
+f fcn.MapDisplayName @ 0x574ca0
 f fcn.CUuid.Set_From_Guid @ 0x575570
 f fcn.OnDocumentComplete @ 0x57ac00
 f fcn.CheckForWinCondition @ 0x57b5b0

@@ -25,10 +25,10 @@ Gearbeitet wird ab jetzt in **Claude Code, eine Sitzung pro Thema**. Diese Datei
 **PR #14** (Branch `stau-melder`, CI grün, konfliktfrei mit main, **nicht gemergt**) enthält alles vom 15.11.: Stau-Melder, Gruppenbewegung, Info-Texte im Spiel, Radar-Beruhigung, Multiplayer-Übersicht im Launcher, Sync-Check und Befehlsprotokoll im Debug-Log, Code-Review-Fixes, Symbol-Landkarte, CI auf Node 24. PR #12 (Grafik-Werkstatt) und #13 (Launcher-Umbau) sind gemergt. Letztes Release: v1.1.
 
 **Tests des Projektinhabers (stehen alle aus):**
-1. **Gruppenbewegung:** Haken in „Mods & Extras“ an (oder Debug-Log an), Spielstand mit vielen Einheiten laden, Gruppe losschicken; neu laden, Strg+Umschalt+F (Info-Text „Gruppenbewegung: AN/AUS“), nochmal. `emperor.txt` schicken: Zeilen „Gruppe #…“ (Ankunftszeiten, Streuung), „Befehl Tick …“ (bestätigt Befehlstyp 0 für den Fahrbefehl per Linksklick), „Spieltakt … Ticks/s“ (prüft die Schwellen, angenommen ~15/s).
+1. **Gruppen in Formation:** Stand und Bedienung siehe „Neu gebaut (28.12.)“ weiter unten. `emperor.txt` schicken: Zeilen „Gruppe #…“ (Ankunftszeiten, Streuung).
 2. **Stau-Melder** (Debug-Log): Zeilen „Stau: …“, „Stau-Lage“. Bekannte Lücke: Kriechen/Pendeln im Pulk wird nicht erkannt (Verbesserung „kommt dem Ziel kaum näher“ besprochen, nicht gebaut).
 3. **Radar-Beruhigung:** an derselben Klippe mit und ohne Haken „Ruhigeres Radar“ vergleichen. Optional Bestätigung der Ursache: `FogRegrowRate` per Mod hochsetzen.
-4. **Info-Texte:** Strg+Umschalt+L (Marke), Strg+Umschalt+M (Geld-Cheat), Strg+Umschalt+F.
+4. **Info-Texte:** Strg+Umschalt+L (Marke), Strg+Umschalt+M (Geld-Cheat), J (Formation an/aus).
 5. **Launcher:** neue Haken (Gruppenbewegung, Ruhigeres Radar), Mehrspieler-Reiter „Muss bei allen Spielern gleich sein“ (Layout nur übersetzt, nicht angesehen), HD-Texturen neu erzeugen (Rezept v6, Farben), Hell/Dunkel.
 6. **Multiplayer mit zwei Rechnern:** beide Debug-Log an, gleiche Einstellungen, Gruppen losschicken; beide `emperor.txt` vergleichen („Sync Tick …“ muss gleich sein). Auch: deutsche gegen englische Game.exe.
 
@@ -181,6 +181,13 @@ Ziel ist später ein einfaches Matchmaking (Spieler finden sich über eine Webse
 - Launcher, Reiter Mehrspieler: Übersicht „Muss bei allen Spielern gleich sein“ (Version, Gruppenbewegung, Mods).
 - Debug-Log für den Multiplayer: `Befehl Tick n: Typ, Seite, Einheiten, Ziel` für jeden Spielerbefehl und alle 150 Ticks `Sync Tick n: Prüfsumme (Objekte)` über alle Objekte (Id und Position). Laufen zwei Spiele auseinander, die `emperor.txt` beider Spieler vergleichen: Der erste Tick mit unterschiedlicher Prüfsumme zeigt den Zeitpunkt, die Befehle davor die mögliche Ursache. Simulation unter Wine (20 Einheiten, vorne langsam, hinten schnell): Streuung der Ankunft 25,7 s → 8,3 s; eine festgefahrene Einheit bremst die anderen nicht. Rest-Streuung kommt von der Untergrenze 50 % des eigenen Tempos.
 
+**Spieltest 27.12.: wirkungslos im Einzelspieler.** Befehle laufen dort nicht über die Warteschlange, deshalb hat die alte `GroupMove.cpp` keinen einzigen Befehl erkannt. Das Spiel hat aber eine eigene Formation mit gleichem Tempo (Taste J halten und Ziel anklicken). Test des Projektinhabers am 28.12.: Die Einheiten bleiben zusammen und kommen gemeinsam an.
+
+**Neu gebaut (28.12., im Spiel noch nicht getestet), ersetzt alles oben unter „Gebaut (15.11.)“:**
+- `GroupMove.cpp`: Jeder normale Gruppenbefehl nutzt die eingebaute Formation. Ausnahmen: Klick in die eigene Gruppe (sammeln, wie im Original) und sehr verstreute Gruppen (gleiches Tempo, Plätze am Ziel). Einmal **J** drücken schaltet um, mit Meldung im Spiel („Formation: AN/AUS“, Wunsch des Projektinhabers), auch im Mehrspieler; der Haken im Launcher ist der Startzustand. Strg+Umschalt+F gibt es nicht mehr. Die Wahl steckt im Befehl, deshalb muss die Einstellung **nicht** bei allen gleich sein. Standard: an. Das Debug-Log misst weiter (`Befehl Tick`, `Gruppe #n`).
+- `PathTuning.cpp` („Weniger Warten und Blockieren“, Registry `PathTuning`, Standard: an): Blockierte Einheiten warten 8–23 statt 17–51 Ticks. Die Wegsuche weicht blockierten Einheiten der eigenen Gruppe aus. Ändert das Spielgeschehen, muss im Mehrspieler bei allen gleich sein (steht in der Übersicht).
+- Geprüft: Simulation unter Wine mit der echten Game.exe (gepatchter Code für Befehlstyp, Wartezeit und Wegkosten ausgeführt, an und aus), Launcher-Seiten angesehen.
+
 **Info-Texte im Spiel** (`EmperorHooks/GameMessage.cpp`, über die Meldungszeile des Spiels): Gruppenbewegung an/aus, Debug-Log-Marke (Strg+Umschalt+L), Geld-Cheat (+25.000 / im Mehrspieler nicht verfügbar). Sprache wie im Launcher, Texte ohne Umlaute.
 
 **Schritt 2, Taktikband (später):** eigene Leiste unten im Gefecht mit eigenen Icons, gezeichnet im D3D7-Hook. Ein Klick legt fest, wie der **nächste** Befehl ausgeführt wird (z. B. Gruppenbewegung), das Ziel bestimmt weiter das Spiel. Symbol neben dem Cursor statt Cursor-Tausch. Weitere Knöpfe für vorhandene Befehle (Bewachen, Verteilen, Einsetzen …), die multiplayer-sicher sind, weil es Original-Befehle sind. Wichtig: keine verschluckten Klicks, Breitbild und alle Auflösungen.
@@ -210,6 +217,14 @@ Log vom Projektinhaber (Karte #M30 Da'Ja Sada, ~150 eigene Einheiten): 82 Meldun
 - **HD-Texturen:** Einschalten ist alles oder nichts (bei Fehler werden schon verschobene Teile zurückgelegt); Ausschalten löscht keine Cache-Teile mehr (ein halber Zustand wird wieder vollständig). Unter Linux simuliert.
 - **Erster Start:** Auflösung = größte 16:9-Auflösung, die auf den Hauptmonitor passt (statt 1280×720), ab 1440p dazu große Meldungen.
 - Nicht gemacht: Spielordner direkt an den Patch übergeben (ohne Spieldateien nicht testbar), Neu-Erzeugen der HD-Texturen erst in einen Ausweichordner, Einzel-Instanz-Sperre, Originalbyte-Prüfung für Geld-Cheat/LargeFont.
+
+### Automatisches Speichern (gebaut 24.12., von Patrick am 27.12. im Spiel getestet: klappt)
+- Launcher: „Mods & Extras“ → „Im Einzelspieler automatisch speichern, alle … Minuten“ (3/5/10/15/20/30). Registry `AutoSave` (aus), `AutoSaveMinutes` (5). Code: `EmperorHooks/AutoSave.cpp`, Namen in `AutoSaveName.hpp`.
+- Nutzt die Speicherfunktion des Spiels, direkt nach einem Spielschritt. Gezählt wird nur gespielte Zeit (Menü = Pause); ein neues Gefecht oder ein geladener Stand beginnt von vorn. Nie im Mehrspieler und nicht, wenn das Gefecht gerade endet.
+- **Namen:** `<Haus> <Karte> <Tag-Monat> <Uhrzeit>`, z. B. „Atreides Aprit Chard 27-12 12h15“ (Patrick, 27.12.: ohne „Auto“, Datum kürzer). Passt der Name nicht ins Namensfeld, wird das Haus abgekürzt (Atr/Ord/Hark), danach die Karte gekürzt. Kartenname in der Sprache des Spiels; Sondermissionen (Heighliner, Heimatverteidigung …) haben eigene Namen. Keine Umlaute, keine Punkte (das Spiel schneidet Namen am ersten Punkt ab).
+- **Aufräumen:** Es bleiben die 3 neuesten je Haus und Karte, insgesamt höchstens 12. Welche Dateien von uns sind, steht mit Größe und Zeit in `saves\EmperorSpice_autosaves.txt`; hat der Spieler einen dieser Stände selbst überschrieben, wird er nicht mehr gelöscht.
+- Geprüft: Simulation unter Wine mit der echten Game.exe im Speicher (echte Datei- und Kartennamen-Funktionen, nachgebildet waren Spielschritt, Texttabelle und Spielstand-Inhalt) und Launcher-Seite.
+- **Test im Spiel:** Haken an, 3 Minuten, Debug-Log an. Kampagne und Gefecht spielen, einen Stand laden, Mission beenden. Im Log: Zeilen „AutoSave: saved … (KB, ms)“. Achten auf: Ruckler, Ton beim Speichern, Speichern mitten in einer Skript-Szene.
 
 ### Bekannte Punkte
 - **Installation (Test des Projektinhabers, 23.12.):** Erster Versuch „Ja = CDs“ ohne CD → Endlosschleife in der CD-Abfrage (kein Abbrechen). Danach Installation aus ISO-Dateien: Patch-Warnung „Missing or Invalid Registry/INI entry“, Game.exe blieb ungepatcht (MD5 `0514d2f0…`, `EM109DE.EXE` MD5 `1fd4a87b…`, 5.843.383 Bytes), der Launcher meldete trotzdem Erfolg. Ein weiterer Versuch endete mit stillem Schließen. Nach Löschen von `data` lief die Installation sauber durch. Ursache nicht geklärt (der deutsche Patch sucht `HKLM\SOFTWARE\Westwood\Emperor` `InstallPath`, also denselben Eintrag, den der Launcher setzt). Behandelt unter „Installer & Launcher robuster“.
