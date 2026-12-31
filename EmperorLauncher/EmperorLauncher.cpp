@@ -342,6 +342,7 @@ const int cameraZoomSteps[] = { 100, 125, 150, 175 };
 HWND shortcutButton = nullptr;
 HWND moneyCheatCheckbox = nullptr;
 HWND groupMoveCheckbox = nullptr;
+HWND pathTuningCheckbox = nullptr;
 HWND radarCalmCheckbox = nullptr;
 HWND autoSaveCheckbox = nullptr;
 HWND autoSaveCombo = nullptr;
@@ -461,7 +462,7 @@ void refreshStatus()
   if (mpSettingsLabel)
   {
     std::wstring mp = std::wstring(kLauncherVersion) + L"\n" +
-                      T(L"Group movement: ", L"Gruppenbewegung: ") + (settings.groupMove ? T(L"on", L"an") : T(L"off", L"aus")) + L"\n" +
+                      T(L"Less waiting and jamming: ", L"Weniger Warten und Blockieren: ") + (settings.pathTuning ? T(L"on", L"an") : T(L"off", L"aus")) + L"\n" +
                       T(L"Mods: ", L"Mods: ") + (settings.mods ? T(L"on (everyone needs the same mods)", L"an (alle brauchen dieselben Mods)") : T(L"off", L"aus"));
     SetWindowTextW(mpSettingsLabel, mp.c_str());
   }
@@ -587,6 +588,7 @@ void loadAndApplySettings()
   }
   SendMessageA(moneyCheatCheckbox, BM_SETCHECK, settings.moneyCheat ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(groupMoveCheckbox, BM_SETCHECK, settings.groupMove ? BST_CHECKED : BST_UNCHECKED, 0);
+  SendMessageA(pathTuningCheckbox, BM_SETCHECK, settings.pathTuning ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(radarCalmCheckbox, BM_SETCHECK, settings.radarCalm ? BST_CHECKED : BST_UNCHECKED, 0);
   SendMessageA(autoSaveCheckbox, BM_SETCHECK, settings.autoSave ? BST_CHECKED : BST_UNCHECKED, 0);
   EnableWindow(autoSaveCombo, settings.autoSave);
@@ -736,6 +738,13 @@ LRESULT onAutoSaveMinutesChanged(HWND hwnd, UINT message, WPARAM wParam, LPARAM 
 LRESULT onGroupMoveCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
   settings.groupMove = SendMessage(groupMoveCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
+  settings.writeSettings();
+  return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
+}
+
+LRESULT onPathTuningCheckboxClicked(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  settings.pathTuning = SendMessage(pathTuningCheckbox, BM_GETCHECK, 0, 0) == BST_CHECKED;
   settings.writeSettings();
   return CallWindowProc(defWndProc, hwnd, message, wParam, lParam);
 }
@@ -986,6 +995,7 @@ LRESULT handleCommand(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == debugLogCheckbox) return onDebugLogCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == moneyCheatCheckbox) return onMoneyCheatCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == groupMoveCheckbox) return onGroupMoveCheckboxClicked(hwnd, message, wParam, lParam);
+  if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == pathTuningCheckbox) return onPathTuningCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == radarCalmCheckbox) return onRadarCalmCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == BN_CLICKED && reinterpret_cast<HWND>(lParam) == autoSaveCheckbox) return onAutoSaveCheckboxClicked(hwnd, message, wParam, lParam);
   if (message == WM_COMMAND && HIWORD(wParam) == CBN_SELCHANGE && reinterpret_cast<HWND>(lParam) == autoSaveCombo) return onAutoSaveMinutesChanged(hwnd, message, wParam, lParam);
@@ -1439,29 +1449,31 @@ int wmain(int argc, wchar_t* argv[])
   {
     title(T(L"Mods & extras", L"Mods & Extras"));
     heading(L"Mods", 144);
-    modsCheckbox = check(T(L"Load mods from the \"mods\" folder", L"Mods aus dem Ordner \u201emods\u201c laden"), X, 174, 420);
+    modsCheckbox = check(T(L"Load mods from the \"mods\" folder", L"Mods aus dem Ordner \u201emods\u201c laden"), X, 174, 440);
     muted(T(L"In multiplayer all players need the same mods.", L"Im Mehrspieler brauchen alle dieselben Mods."), descX, 198, descW, 20);
-    modsFolderButton = button(T(L"Open mods folder", L"Mod-Ordner \u00f6ffnen"), descX, 224, 200);
-    heading(L"Extras", 278);
+    modsFolderButton = button(T(L"Open mods folder", L"Mod-Ordner \u00f6ffnen"), X + 460, 172, 200);
+    heading(L"Extras", 230);
     // Greyed out when the launcher was built without the bundled fonts folder (developer builds).
-    largeFontCheckbox = check(T(L"Large in-game messages and hints (2x)", L"Gro\u00dfe Meldungen und Hinweise im Spiel (2x)"), X, 308, 460);
+    largeFontCheckbox = check(T(L"Large in-game messages and hints (2x)", L"Gro\u00dfe Meldungen und Hinweise im Spiel (2x)"), X, 260, 460);
     if (!fontPack::available(std::filesystem::path(getFolderThisExeIsIn()) / L"fonts"))
       EnableWindow(largeFontCheckbox, FALSE);
-    moneyCheatCheckbox = check(T(L"Money cheat in single player", L"Geld-Cheat im Einzelspieler"), X, 340, 460);
+    moneyCheatCheckbox = check(T(L"Money cheat in single player", L"Geld-Cheat im Einzelspieler"), X, 288, 460);
     muted(T(L"Ctrl+Shift+M gives +25,000 credits. Never active in multiplayer.",
-            L"Strg+Umschalt+M gibt +25.000 Credits. Im Mehrspieler nie aktiv."), descX, 364, descW, 20);
-    groupMoveCheckbox = check(T(L"Group movement: keep formation, arrive together (test)",
-                                L"Gruppenbewegung: Formation halten, gemeinsam ankommen (Test)"), X, 400, 560);
-    muted(T(L"Ctrl+Shift+F switches it in single player. In multiplayer all players need the same setting.",
-            L"Strg+Umschalt+F schaltet im Einzelspieler um. Im Mehrspieler brauchen alle dieselbe Einstellung."), descX, 424, descW, 20);
-    radarCalmCheckbox = check(T(L"Calmer radar (no fog flicker at cliffs)", L"Ruhigeres Radar (kein Nebel-Flackern an Klippen)"), X, 450, 560);
-    autoSaveCheckbox = check(T(L"Save automatically in single player, every", L"Im Einzelspieler automatisch speichern, alle"), X, 480, 290);
-    autoSaveCombo = combo(X + 296, 477, 130, 220);
+            L"Strg+Umschalt+M gibt +25.000 Credits. Im Mehrspieler nie aktiv."), descX, 312, descW, 20);
+    groupMoveCheckbox = check(T(L"Groups drive in formation and arrive together",
+                                L"Gruppen fahren in Formation und kommen gemeinsam an"), X, 338, 560);
+    muted(T(L"J switches it on and off in the game. This box sets how the game starts.",
+            L"J schaltet im Spiel an und aus. Der Haken legt fest, womit das Spiel startet."), descX, 362, descW, 20);
+    pathTuningCheckbox = check(T(L"Less waiting and jamming (test)", L"Weniger Warten und Blockieren (Test)"), X, 388, 560);
+    muted(T(L"In multiplayer all players need the same setting.", L"Im Mehrspieler brauchen alle dieselbe Einstellung."), descX, 412, descW, 20);
+    radarCalmCheckbox = check(T(L"Calmer radar (no fog flicker at cliffs)", L"Ruhigeres Radar (kein Nebel-Flackern an Klippen)"), X, 438, 560);
+    autoSaveCheckbox = check(T(L"Save automatically in single player, every", L"Im Einzelspieler automatisch speichern, alle"), X, 468, 290);
+    autoSaveCombo = combo(X + 296, 465, 130, 220);
     for (int minutes : autoSaveSteps)
       SendMessageW(autoSaveCombo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((std::to_wstring(minutes) + T(L" minutes", L" Minuten")).c_str()));
     muted(T(L"Named after house, map and time. The newest 3 per map are kept. Your own saves are never deleted.",
             L"Benannt nach Haus, Karte und Uhrzeit. Es bleiben die 3 neuesten je Karte. Eigene St\u00e4nde werden nie gel\u00f6scht."),
-          descX, 504, descW, 20);
+          descX, 492, descW, 20);
   }
 
   // --- Fixes (workarounds for driver and mouse problems) ----------------------------------------

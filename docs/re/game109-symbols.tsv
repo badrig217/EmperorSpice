@@ -380,6 +380,8 @@
 0x0046ff40	func	AskViz::GetTurretData	logstr		named after its log message
 0x0046ffc0	func	AskViz::GetFiringData	logstr		named after its log message
 0x00470050	func	AskViz::GetWeaponData	logstr		named after its log message
+0x00470710	func	PathFinder_StepCost	manual		terrain mask, units on the tile, group usage
+0x00470dd0	func	PathFinder_AStar	manual		A* over the map, writes the direction field 0x741a80
 0x00471da0	func	Reason	logstr		named after its log message
 0x0047ab30	func	Base::vf_14_47ab30	vtable		shared by 12 vtables, slot 0x14
 0x0047ad70	func	GetChannel	logstr		named after its log message
@@ -571,6 +573,11 @@
 0x004aa9d0	func	explosion::vf_10	vtable	Dune3\Model\explosion.cpp	vtbl 0x5d3280 slot 0x10
 0x004ab330	func	Font_Load	manual		(mapPath, tgaPath, rowHeight, flag)
 0x004abcc0	func	MoveGroups_CreateFromOrder	manual		thiscall on [world+0xabd8] (packet): group for >= 2 units
+0x004ac010	func	MoveGroups_Update	manual		per tick: common speed, starts the layout
+0x004ac0b0	func	MoveGroups_GetSpeed	manual		minimum speed of the group in the last tick
+0x004ac130	func	MoveGroups_ReportSpeed	manual		collects the minimum speed
+0x004ac180	func	MoveGroups_IsTileTaken	manual		tile already is the destination of another member
+0x004ac2a0	func	MoveGroups_Layout	manual		end tile and path for each unit of a group
 0x004ad040	func	MoveGroups_FindPath	manual		group-aware path search (shared usage grid)
 0x004b1980	func	TriggerSound	logstr		named after its log message
 0x004b1a70	func	TriggerWeapon	logstr		named after its log message
@@ -1208,7 +1215,7 @@
 0x005610c0	func	unit_5610c0	module	Dune3\Model\unit.cpp	
 0x00561120	func	unit_561120	module	Dune3\Model\unit.cpp	
 0x00561130	func	unit_561130	module	Dune3\Model\unit.cpp	
-0x005612c0	func	unit_5612c0	module	Dune3\Model\unit.cpp	
+0x005612c0	func	CUnitObject_AskBlockersAside	manual	Dune3\Model\unit.cpp	(vec3*, unit) units on the next tile, reading not verified
 0x00561610	func	unit_561610	module	Dune3\Model\unit.cpp	
 0x00561780	func	unit_561780	module	Dune3\Model\unit.cpp	
 0x00561790	func	Base::vf_2a0_561790	vtable	Dune3\Model\unit.cpp	shared by 30 vtables, slot 0x2a0
@@ -1232,7 +1239,7 @@
 0x005628c0	func	unit_5628c0	module	Dune3\Model\unit.cpp	
 0x00562bd0	func	unit_562bd0	module	Dune3\Model\unit.cpp	
 0x00562c10	func	unit_562c10	module	Dune3\Model\unit.cpp	
-0x00562c30	func	unit_562c30	module	Dune3\Model\unit.cpp	
+0x00562c30	func	CUnitObject_FindFreeDestination	manual	Dune3\Model\unit.cpp	nearest free end tile when the destination is taken
 0x00562f00	func	CUnitObject_MoveStep	manual	Dune3\Model\unit.cpp	thiscall(arg), ret 4; 0 = arrived
 0x00563af0	func	Base::vf_274_563af0	vtable	Dune3\Model\unit.cpp	shared by 30 vtables, slot 0x274
 0x00563c50	func	Base::vf_278_563c50	vtable	Dune3\Model\unit.cpp	shared by 30 vtables, slot 0x278
@@ -1260,7 +1267,7 @@
 0x00565220	func	CUnitObject::vf_c_565220	vtable	Dune3\Model\unit.cpp	shared by 3 vtables, slot 0xc
 0x00565250	func	CUnitObject::vf_10_565250	vtable	Dune3\Model\unit.cpp	shared by 3 vtables, slot 0x10
 0x00565280	func	unit_565280	module	Dune3\Model\unit.cpp	
-0x00565300	func	CUnitObject_WaitBlocked	manual		sets flags [unit+0x1ec], waits 17-51 ticks
+0x00565300	func	CUnitObject_WaitBlocked	manual		phase in low nibble of [unit+0x1ec], waits 17-51 ticks
 0x00566000	func	unitADF::ctor_566000	vtable		stores vtbl 0x5d6330
 0x00566020	func	CUnitObject::vf_0_566020	vtable		shared by 2 vtables, slot 0x0
 0x00566040	func	unitEITS::ctor_566040	vtable		stores vtbl 0x5d65d8

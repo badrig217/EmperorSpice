@@ -379,6 +379,8 @@ f fcn.CArtIni.AddItemXafConstruction @ 0x46f800
 f fcn.AskViz.GetTurretData @ 0x46ff40
 f fcn.AskViz.GetFiringData @ 0x46ffc0
 f fcn.AskViz.GetWeaponData @ 0x470050
+f fcn.PathFinder_StepCost @ 0x470710
+f fcn.PathFinder_AStar @ 0x470dd0
 f fcn.Reason @ 0x471da0
 f fcn.Base.vf_14_47ab30 @ 0x47ab30
 f fcn.GetChannel @ 0x47ad70
@@ -570,6 +572,11 @@ f fcn.explosion.vf_c @ 0x4aa9c0
 f fcn.explosion.vf_10 @ 0x4aa9d0
 f fcn.Font_Load @ 0x4ab330
 f fcn.MoveGroups_CreateFromOrder @ 0x4abcc0
+f fcn.MoveGroups_Update @ 0x4ac010
+f fcn.MoveGroups_GetSpeed @ 0x4ac0b0
+f fcn.MoveGroups_ReportSpeed @ 0x4ac130
+f fcn.MoveGroups_IsTileTaken @ 0x4ac180
+f fcn.MoveGroups_Layout @ 0x4ac2a0
 f fcn.MoveGroups_FindPath @ 0x4ad040
 f fcn.TriggerSound @ 0x4b1980
 f fcn.TriggerWeapon @ 0x4b1a70
@@ -1207,7 +1214,7 @@ f fcn.CUnitObject_Update @ 0x55fe10
 f fcn.unit_5610c0 @ 0x5610c0
 f fcn.unit_561120 @ 0x561120
 f fcn.unit_561130 @ 0x561130
-f fcn.unit_5612c0 @ 0x5612c0
+f fcn.CUnitObject_AskBlockersAside @ 0x5612c0
 f fcn.unit_561610 @ 0x561610
 f fcn.unit_561780 @ 0x561780
 f fcn.Base.vf_2a0_561790 @ 0x561790
@@ -1231,7 +1238,7 @@ f fcn.unit_562730 @ 0x562730
 f fcn.unit_5628c0 @ 0x5628c0
 f fcn.unit_562bd0 @ 0x562bd0
 f fcn.unit_562c10 @ 0x562c10
-f fcn.unit_562c30 @ 0x562c30
+f fcn.CUnitObject_FindFreeDestination @ 0x562c30
 f fcn.CUnitObject_MoveStep @ 0x562f00
 f fcn.Base.vf_274_563af0 @ 0x563af0
 f fcn.Base.vf_278_563c50 @ 0x563c50

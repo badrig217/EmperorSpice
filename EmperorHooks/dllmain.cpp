@@ -18,6 +18,7 @@
 #include "TextureTrace.hpp"
 #include "StuckLog.hpp"
 #include "GroupMove.hpp"
+#include "PathTuning.hpp"
 #include "RadarCalm.hpp"
 #include "AutoSave.hpp"
 #include "GameMessage.hpp"
@@ -153,7 +154,8 @@ void runHooks()
   initPerfLog(settings.debugLog);      // stutters
   initTextureTrace(settings.debugLog); // texture loads until the first mission
   initStuckLog(settings.debugLog);     // jam reporter: units that cannot get through
-  initGroupMove(settings.groupMove, settings.debugLog); // formation + arrive together (Ctrl+Shift+F)
+  initGroupMove(settings.groupMove, settings.debugLog); // groups drive in formation (J)
+  initPathTuning(settings.pathTuning); // blocked units: wait less, avoid blocked group members
   initRadarCalm(settings.radarCalm);   // no fog flicker on the radar (display only)
   initAutoSave(settings.autoSave, settings.autoSaveMinutes, german); // automatic saves (single player only)
   initCameraZoom(settings.cameraZoom);
