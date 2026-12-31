@@ -72,6 +72,11 @@ public:
   // Calmer radar: fog at the edge of sight (cliffs) does not flicker. Display only. On by default.
   bool radarCalm = true;
 
+  // Automatic saves in single player battles, every autoSaveMinutes of played time (EmperorHooks/AutoSave.cpp).
+  // Off by default while we test.
+  bool autoSave = false;
+  int autoSaveMinutes = 5;
+
   // Debug log: data\emperor.txt with everything we record - game messages, system profile, crash report,
   // hang watchdog, memory, stutters (PerfLog), texture loads until the first mission - plus emperor_launcher.txt.
   // Off = nothing is written. On by default for now while we test; decide before the release.
@@ -186,6 +191,17 @@ public:
     if (radarCalmTemp)
       radarCalm = *radarCalmTemp == "1";
 
+    std::optional<std::string> autoSaveTemp = regReadString(key, "AutoSave");
+    if (autoSaveTemp)
+      autoSave = *autoSaveTemp == "1";
+
+    std::optional<std::string> autoSaveMinutesTemp = regReadString(key, "AutoSaveMinutes");
+    if (autoSaveMinutesTemp)
+    {
+      try { autoSaveMinutes = std::stoi(*autoSaveMinutesTemp); }
+      catch (...) {}
+    }
+
     std::optional<std::string> themeTemp = regReadString(key, "LauncherTheme");
     if (themeTemp)
       launcherTheme = atoi(themeTemp->c_str());
@@ -236,6 +252,8 @@ public:
     regWriteString(key, "MoneyCheat", moneyCheat ? "1" : "0");
     regWriteString(key, "GroupMove", groupMove ? "1" : "0");
     regWriteString(key, "RadarCalm", radarCalm ? "1" : "0");
+    regWriteString(key, "AutoSave", autoSave ? "1" : "0");
+    regWriteString(key, "AutoSaveMinutes", std::to_string(autoSaveMinutes));
     regWriteString(key, "CameraZoom", std::to_string(cameraZoom));
     regWriteString(key, "LargeFont", largeFont ? "1" : "0");
     regWriteString(key, "Mods", mods ? "1" : "0");
