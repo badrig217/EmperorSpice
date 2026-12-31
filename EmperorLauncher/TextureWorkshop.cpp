@@ -25,7 +25,7 @@ namespace hdTextures
 
   bool generated(const fs::path& gameDir) { return hdCore::generated(gameDir); }
 
-  static std::wstring widen(const std::string& s)
+  std::wstring widen(const std::string& s)
   {
     if (s.empty()) return L"";
     int n = MultiByteToWideChar(CP_ACP, 0, s.c_str(), int(s.size()), nullptr, 0);
@@ -34,12 +34,21 @@ namespace hdTextures
     return w;
   }
 
+  std::string narrow(const std::wstring& w)
+  {
+    if (w.empty()) return "";
+    const int n = WideCharToMultiByte(CP_ACP, 0, w.c_str(), int(w.size()), nullptr, 0, nullptr, nullptr);
+    std::string s(size_t(n), '\0');
+    WideCharToMultiByte(CP_ACP, 0, w.c_str(), int(w.size()), s.data(), n, nullptr, nullptr);
+    return s;
+  }
+
   // Runs Real-ESRGAN on a folder, without a console window. Output goes to realesrgan.log next to the work folder.
-  static std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
-                             const std::function<bool()>& poll)
+  std::string runTool(const fs::path& toolDir, const fs::path& logFile, const fs::path& in, const fs::path& out,
+                             const std::function<bool()>& poll, const wchar_t* model, int scale, int tile)
   {
     std::wstring cmd = L"\"" + (toolDir / kExe).wstring() + L"\" -i \"" + in.wstring() + L"\" -o \"" + out.wstring() +
-                       L"\" -n realesrgan-x4plus -s 4 -f png -m \"" + (toolDir / L"models").wstring() + L"\"";
+                       L"\" -n " + model + L" -s " + std::to_wstring(scale) + L" -t " + std::to_wstring(tile) + L" -f png -m \"" + (toolDir / L"models").wstring() + L"\"";
     SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
     HANDLE log = CreateFileW(logFile.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, nullptr);

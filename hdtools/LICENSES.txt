@@ -1,7 +1,7 @@
 Graphics workshop tools (folder "hdtools") - licenses
 =====================================================
 
-Emperor Spice uses these programs, unmodified, to upscale the player's own game
+Emperor Spice uses these unmodified programs to upscale the player's own game
 textures on the player's PC ("HD textures (AI)" in the launcher). They come from the
 official Real-ESRGAN release v0.2.5.0
 (https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0,
@@ -10,6 +10,9 @@ build time (fetch-hdtools.ps1).
 
   realesrgan-ncnn-vulkan.exe       Real-ESRGAN-ncnn-vulkan (MIT), built with ncnn (BSD 3-Clause)
   models\realesrgan-x4plus.*       Real-ESRGAN model weights (BSD 3-Clause)
+  models\emperorspice-general-x2.* Real-ESRGAN model weights (BSD 3-Clause), modified by Emperor
+                                   Spice: realesr-general-x4v3 and realesr-general-wdn-x4v3 mixed
+                                   and converted to ncnn (tools/hdmovie-model/convert_model.py)
   vcomp140.dll                     Microsoft Visual C++ OpenMP runtime, redistributable
                                    under the Visual Studio redistribution terms
 

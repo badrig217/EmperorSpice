@@ -15,6 +15,7 @@
 #include "DebugLog.hpp"
 #include "PickingTracer.hpp"
 #include "MovieFix.hpp"
+#include "HdMovie.hpp"
 #include "SmoothScroll.hpp"
 
 
@@ -175,6 +176,9 @@ HRESULT STDMETHODCALLTYPE My_DDS_Blt(IDirectDrawSurface7* This, LPRECT lpDestRec
     }
   }
 
+  // HD cutscenes: same blit, other source picture. The size checks below keep using the original source.
+  IDirectDrawSurface7* picture = hdMovieSource(lpDDSrc);
+
   // The Bink cutscene reaches the screen as: 640x480 movie surface --(NULL dest rect)--> the full-screen
   // surface, so DirectDraw stretches the 4:3 movie across the whole 16:9 target. When the option is on and
   // a movie is playing, redirect that one blit into a centred 4:3 box and black-fill the side bars. The
@@ -201,9 +205,23 @@ HRESULT STDMETHODCALLTYPE My_DDS_Blt(IDirectDrawSurface7* This, LPRECT lpDestRec
         DDBLTFX fx = {}; fx.dwSize = sizeof(fx); fx.dwFillColor = 0;
         Real_DDS_Blt(This, nullptr, nullptr, nullptr, DDBLT_COLORFILL | DDBLT_WAIT, &fx);
         RECT box = { xoff, 0, xoff + w43, gScreenHeight };
+        if (picture != lpDDSrc)
+        {
+          HRESULT hr = Real_DDS_Blt(This, &box, picture, nullptr, dwFlags, lpFx);
+          if (SUCCEEDED(hr))
+            return hr;
+          hdMovieBlitFailed(hr);
+        }
         return Real_DDS_Blt(This, &box, lpDDSrc, lpSrcRect, dwFlags, lpFx);
       }
     }
+  }
+  if (picture != lpDDSrc)
+  {
+    HRESULT hr = Real_DDS_Blt(This, lpDestRect, picture, nullptr, dwFlags, lpFx);
+    if (SUCCEEDED(hr))
+      return hr;
+    hdMovieBlitFailed(hr);
   }
   return Real_DDS_Blt(This, lpDestRect, lpDDSrc, lpSrcRect, dwFlags, lpFx);
 }

@@ -51,6 +51,7 @@ foreach ($f in @("realesrgan-ncnn-vulkan.exe", "vcomp140.dll")) {
 foreach ($f in @("realesrgan-x4plus.param", "realesrgan-x4plus.bin")) {
   Copy-Item (Join-Path $x "models\$f") (Join-Path $dest "models")
 }
+Copy-Item (Join-Path $PSScriptRoot "hdtools\models\*") (Join-Path $dest "models") # HD movies: tools/hdmovie-model
 Copy-Item (Join-Path $PSScriptRoot "hdtools\LICENSES.txt") $dest
 Remove-Item $tmp -Recurse -Force
 
